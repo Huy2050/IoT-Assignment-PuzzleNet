@@ -1,47 +1,41 @@
-#include <Arduino.h>
-#include <Wire.h>
-#include "global.h"
-#include "button.h"
-#include "LiquidCrystal_I2C.h"
+#include "main.h"
 
-// Cấu hình chân I2C cho ESP32-S3 (mặc định DevKitC-1: SDA = 8, SCL = 9)
-#define I2C_SDA         8
-#define I2C_SCL         9
-
-// Cấu hình LCD I2C (địa chỉ thường là 0x27 hoặc 0x3F, kích thước 16x2 hoặc 20x4)
-#define LCD_ADDR        0x27
-#define LCD_COLS        16
-#define LCD_ROWS        2
-
-// Chu kỳ quét nút nhấn (10ms -> TIME_FOR_HOLD = 100 tương đương giữ 1 giây)
-#define BUTTON_SCAN_MS  10
-
-LiquidCrystal_I2C lcd(LCD_ADDR, LCD_COLS, LCD_ROWS);
-
-// void taskReadButton(void *pvParameters) {
-//     (void)pvParameters;
-//     for (;;) {
-//         getKeyInput();
-//         vTaskDelay(pdMS_TO_TICKS(BUTTON_SCAN_MS));
-//     }
-// }
-
+// Task xử lý sự kiện nút nhấn, điều khiển LED tương ứng và cập nhật LCD
 void taskHandleButtons(void *pvParameters) {
     (void)pvParameters;
+    char line0[LCD_COLS + 1];
+    char line1[LCD_COLS + 1];
+
     for (;;) {
-        for (int i = 0; i < MAX_BUTTON; i++) {
+        // Kiểm tra 4 nút màu
+        for (uint8_t i = 0; i < NUM_COLOR_BUTTONS; i++) {
             if (isButtonPressed(i)) {
-                Serial.printf("Button %d PRESSED\n", i + 1);
-                lcd.setCursor(0, 1);
-                lcd.printf("BTN %d: PRESSED  ", i + 1);
+                bool on = toggleLed(i);
+                Serial.printf("BTN %s PRESSED -> LED %s %s\n",
+                              colorName[i], colorName[i], on ? "ON" : "OFF");
+
+                snprintf(line0, sizeof(line0), "BTN: %s", colorName[i]);
+                snprintf(line1, sizeof(line1), "LED: %s", on ? "ON" : "OFF");
+                lcdShowLines(line0, line1);
             }
 
             if (isButtonHold(i)) {
-                Serial.printf("Button %d HOLD\n", i + 1);
-                lcd.setCursor(0, 1);
-                lcd.printf("BTN %d: HOLD     ", i + 1);
+                setLed(i, true);
+                Serial.printf("BTN %s HOLD -> LED %s ON\n", colorName[i], colorName[i]);
+
+                snprintf(line0, sizeof(line0), "BTN: %s HOLD", colorName[i]);
+                snprintf(line1, sizeof(line1), "LED: ON");
+                lcdShowLines(line0, line1);
             }
         }
+
+        // Nút reset tắt toàn bộ LED và đưa LCD về màn hình chờ
+        if (isButtonPressed(BTN_RESET)) {
+            allLedsOff();
+            Serial.println("BTN RESET PRESSED -> ALL LEDS OFF");
+            lcdShowLines("Reset Complete", "All LEDs OFF");
+        }
+
         vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
@@ -49,22 +43,16 @@ void taskHandleButtons(void *pvParameters) {
 void setup() {
     Serial.begin(115200);
     delay(500);
-    Serial.println("ESP32-S3 Node Starting...");
+    Serial.println("ESP32-S3 Starting...");
 
-    // Khởi tạo I2C và LCD
-    Wire.begin(I2C_SDA, I2C_SCL);
-    lcd.begin();
-    lcd.backlight();
-    lcd.clear();
-    lcd.setCursor(0, 0);
-    lcd.print("ESP32-S3 Ready");
-    lcd.setCursor(0, 1);
-    lcd.print("Waiting input...");
-
-    // Khởi tạo nút nhấn và tạo các FreeRTOS task
+    // Khởi tạo LED, LCD và nút nhấn
+    initLed();
+    initLcd();
     initButton();
-    xTaskCreate(getKeyInput, "Read button", 2048, NULL, 2, NULL);
-    xTaskCreate(taskHandleButtons, "Handle button", 4096, NULL, 1, NULL);
+
+    // Tạo các FreeRTOS task đọc và xử lý nút nhấn
+    xTaskCreate(getKeyInput, "ReadButton", 2048, NULL, 2, NULL);
+    xTaskCreate(taskHandleButtons, "HandleButton", 4096, NULL, 1, NULL);
 
     Serial.println("Setup complete.");
 }
