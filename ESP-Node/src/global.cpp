@@ -3,9 +3,23 @@
 buttonFeat button[MAX_BUTTON];
 
 const uint8_t buttonPin[MAX_BUTTON] = {
-    BUTTON_1_PIN,
-    BUTTON_2_PIN,
-    BUTTON_3_PIN,
-    BUTTON_4_PIN,
-    BUTTON_5_PIN
+    BTN_RED_PIN,
+    BTN_BLUE_PIN,
+    BTN_YELLOW_PIN,
+    BTN_GREEN_PIN,
+    BTN_RESET_PIN
+};
+
+const uint8_t ledPin[NUM_LEDS] = {
+    LED_RED_PIN,
+    LED_BLUE_PIN,
+    LED_YELLOW_PIN,
+    LED_GREEN_PIN
+};
+
+const char *const colorName[NUM_LEDS] = {
+    "RED",
+    "BLUE",
+    "YELLOW",
+    "GREEN"
 };
