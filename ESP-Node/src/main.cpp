@@ -1,58 +1,73 @@
 #include "main.h"
 
-// Task xử lý sự kiện nút nhấn, điều khiển LED tương ứng và cập nhật LCD
-void taskHandleButtons(void *pvParameters) {
-    (void)pvParameters;
-    char line0[LCD_COLS + 1];
-    char line1[LCD_COLS + 1];
+#ifndef NODE_A_MOCK_MODE
+// Địa chỉ MAC của Hộp B (YoloUNO ESP32-S3) — cập nhật MAC thật sau khi chốt với TV2
+static const uint8_t NODE_B_PEER_MAC[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-    for (;;) {
-        // Kiểm tra 4 nút màu
-        for (uint8_t i = 0; i < NUM_COLOR_BUTTONS; i++) {
-            if (isButtonPressed(i)) {
-                bool on = toggleLed(i);
-                Serial.printf("BTN %s PRESSED -> LED %s %s\n",
-                              colorName[i], colorName[i], on ? "ON" : "OFF");
-
-                snprintf(line0, sizeof(line0), "BTN: %s", colorName[i]);
-                snprintf(line1, sizeof(line1), "LED: %s", on ? "ON" : "OFF");
-                lcdShowLines(line0, line1);
-            }
-
-            if (isButtonHold(i)) {
-                setLed(i, true);
-                Serial.printf("BTN %s HOLD -> LED %s ON\n", colorName[i], colorName[i]);
-
-                snprintf(line0, sizeof(line0), "BTN: %s HOLD", colorName[i]);
-                snprintf(line1, sizeof(line1), "LED: ON");
-                lcdShowLines(line0, line1);
-            }
-        }
-
-        // Nút reset tắt toàn bộ LED và đưa LCD về màn hình chờ
-        if (isButtonPressed(BTN_RESET)) {
-            allLedsOff();
-            Serial.println("BTN RESET PRESSED -> ALL LEDS OFF");
-            lcdShowLines("Reset Complete", "All LEDs OFF");
-        }
-
-        vTaskDelay(pdMS_TO_TICKS(20));
-    }
-}
+static const NodeATransportOps s_espNowTransportOps = {
+    .sendInputOk  = espNowSendInputOk,
+    .sendWrong    = espNowSendWrong,
+    .sendSolved   = espNowSendSolved,
+    .setNodeState = espNowSetNodeState,
+    .setSessionId = espNowSetSessionId
+};
+#endif
 
 void setup() {
     Serial.begin(115200);
-    delay(500);
-    Serial.println("ESP32-S3 Starting...");
+    // Đợi USB CDC (COM7) kết nối lại tối đa 2.5s để không mất log khởi động
+    uint32_t serialWaitStart = millis();
+    while (!Serial && (millis() - serialWaitStart) < 2500) {
+        delay(50);
+    }
+    delay(200);
 
-    // Khởi tạo LED, LCD và nút nhấn
+    Serial.println("=========================================");
+    Serial.println("PuzzleNet - Node A (ESP32-S3) Starting...");
+    Serial.println("=========================================");
+
+    // 1. Khởi tạo phần cứng: LED, LCD 16x2 I2C, 5 nút nhấn chống dội
     initLed();
+
+    // Nháy tuần tự 4 LED khi khởi động để xác nhận bo đã boot vào setup()
+    for (uint8_t i = 0; i < NUM_LEDS; i++) {
+        setLed(i, true);
+        delay(150);
+        setLed(i, false);
+    }
+
     initLcd();
     initButton();
 
-    // Tạo các FreeRTOS task đọc và xử lý nút nhấn
-    xTaskCreate(getKeyInput, "ReadButton", 2048, NULL, 2, NULL);
-    xTaskCreate(taskHandleButtons, "HandleButton", 4096, NULL, 1, NULL);
+    // 2. Khởi tạo tầng giao tiếp (Mock hoặc ESP-NOW thật) và gắn vào FSM
+#ifdef NODE_A_MOCK_MODE
+    Serial.println("[MODE] Running in NODE_A_MOCK_MODE (Serial Box B Simulator)");
+    initMockNodeB();
+    initNodeAFsm(mockNodeBGetTransportOps());
+#else
+    Serial.println("[MODE] Running in PRODUCTION mode (ESP-NOW)");
+    initNodeAFsm(&s_espNowTransportOps);
+
+    espNowSetCommandCallback(nodeAOnCommand);
+    espNowSetConnCallback(nodeAOnConnChanged);
+
+    if (initEspNow(NODE_B_PEER_MAC, ESPNOW_DEFAULT_CHANNEL)) {
+        espNowSendHello();
+    } else {
+        Serial.println("[ERROR] ESP-NOW init failed!");
+        lcdShowLines("ESP-NOW ERROR", "Check Serial");
+    }
+#endif
+
+    // 3. Tạo các FreeRTOS task chạy song song
+    xTaskCreate(getKeyInput, "ReadButton", 2048, NULL, 3, NULL);
+    xTaskCreate(nodeAFsmTask, "NodeAFsm", 4096, NULL, 2, NULL);
+
+#ifdef NODE_A_MOCK_MODE
+    xTaskCreate(mockNodeBTask, "MockBoxB", 4096, NULL, 1, NULL);
+#else
+    xTaskCreate(espNowTask, "EspNowComm", 4096, NULL, 2, NULL);
+#endif
 
     Serial.println("Setup complete.");
 }

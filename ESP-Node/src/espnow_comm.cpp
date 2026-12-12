@@ -488,8 +488,8 @@ bool espNowSendSolved(uint8_t attempts) {
 }
 
 bool espNowSendHeartbeat(void) {
-    // Heartbeat gửi định kỳ (có thể bật requireAck = true nếu muốn B luôn ACK heartbeat)
-    return enqueueTxPacket(MSG_HEARTBEAT, false, 0, 0);
+    // Bật requireAck = true để Node B luôn trả ACK giữ trạng thái ONLINE đều đặn
+    return enqueueTxPacket(MSG_HEARTBEAT, true, 0, 0);
 }
 
 bool espNowIsPeerConnected(void) {
