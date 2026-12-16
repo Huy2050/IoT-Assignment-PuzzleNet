@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PuzzleNet — T10 Local Operator Panel</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>PuzzleNet PC Gateway</h1>
+        <div class="brand-sub">T10 Local Operator Panel • Điều khiển &amp; Giám sát Thời gian thực</div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a class="nav-link active" href="/">T10 Operator Panel</a>
+      <a class="nav-link" href="/analytics">N06 Event Analytics</a>
+    </nav>
+
+    <span id="modeBadge" class="mode-badge mock">ĐANG TẢI...</span>
+  </header>
+
+  <div id="mockBanner" class="mock-banner hidden">
+    <div>
+      <strong>CHẾ ĐỘ MOCK_MODE=true:</strong> Đang sử dụng Mock Gateway (mô phỏng Hộp B + Hộp A theo Protocol v1, chưa nối phần cứng thật).
+    </div>
+    <div class="mono" style="font-size:12px;">Đổi MOCK_MODE=false trong .env khi ghép TV2</div>
+  </div>
+
+  <main class="container">
+    <!-- 1. Connection Status Bar -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">1. Thanh Trạng thái Kết nối (Connection Status Bar)</h2>
+          <div class="card-subtitle">Chạy hoàn toàn cục bộ trên PC Gateway (vẫn hoạt động khi rút Internet)</div>
+        </div>
+        <span id="lastUpdated" class="pill pill-muted">--:--:--</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="conn-card">
+          <div class="conn-left">
+            <span id="ledSerial" class="led off"></span>
+            <div>
+              <div class="conn-label">USB Serial ↔ YoloUNO (Hộp B)</div>
+              <div id="metaSerial" class="conn-meta">Đang kiểm tra...</div>
+            </div>
+          </div>
+          <span id="pillSerial" class="pill pill-muted">UNKNOWN</span>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-left">
+            <span id="ledNodeA" class="led off"></span>
+            <div>
+              <div class="conn-label">ESP-NOW ↔ Node A (Hộp A)</div>
+              <div id="metaNodeA" class="conn-meta">Timeout 6000ms</div>
+            </div>
+          </div>
+          <span id="pillNodeA" class="pill pill-muted">UNKNOWN</span>
+        </div>
+
+        <div class="conn-card">
+          <div class="conn-left">
+            <span id="ledMqtt" class="led off"></span>
+            <div>
+              <div class="conn-label">MQTT ↔ CoreIOT (T08 Bridge)</div>
+              <div id="metaMqtt" class="conn-meta">Pending queue: 0</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="pillQueue" class="pill pill-amber">Queue: 0</span>
+            <button id="btnToggleMqttOffline" class="btn btn-sm hidden" title="Giả lập ngắt/kết nối lại MQTT (test TC11)">Ngắt MQTT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 & 3. Control Deck + Live Station Monitor -->
+    <section class="grid-2">
+      <!-- Control Deck -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">2. Bảng Điều khiển Trò chơi (Control Deck)</h2>
+            <div class="card-subtitle">Gửi POST /api/command với source="LOCAL_T10" • Có khóa trạng thái hợp lệ</div>
+          </div>
+          <span id="statePill" class="pill pill-blue">IDLE</span>
+        </div>
+
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Chọn độ khó N (3 → 6 màu &amp; số bí mật):</div>
+          <div class="diff-group" id="diffGroup">
+            <button class="btn diff-btn" data-diff="3">N = 3</button>
+            <button class="btn diff-btn" data-diff="4">N = 4</button>
+            <button class="btn diff-btn" data-diff="5">N = 5</button>
+            <button class="btn diff-btn" data-diff="6">N = 6</button>
+          </div>
+        </div>
+
+        <div class="control-buttons">
+          <button id="btnStart" class="btn btn-lg btn-green">START</button>
+          <button id="btnPause" class="btn btn-lg btn-amber">PAUSE</button>
+          <button id="btnResume" class="btn btn-lg btn-blue">RESUME</button>
+          <button id="btnReset" class="btn btn-lg btn-red">RESET</button>
+        </div>
+
+        <div id="cmdFeedback" class="feedback-box">Sẵn sàng nhận lệnh điều khiển cục bộ (LOCAL_T10)...</div>
+      </div>
+
+      <!-- Live Station Monitor -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">3. Giám sát Trạng thái Hộp A &amp; Hộp B (Live Station Monitor)</h2>
+            <div class="card-subtitle">Cập nhật tự động mỗi 500ms • Nguồn sự thật đặt tại Hộp B</div>
+          </div>
+          <span id="sessionBadge" class="pill pill-cyan">Session: NONE</span>
+        </div>
+
+        <div class="grid-2" style="gap:10px;margin-bottom:10px;">
+          <div class="station-box">
+            <div class="station-head">
+              <strong>Hộp A — Nhớ màu &amp; Số bí mật</strong>
+              <span id="stepAText" class="pill pill-cyan">0 / 3</span>
+            </div>
+            <div class="progress-track">
+              <div id="barA" class="progress-fill box-a" style="width:0%"></div>
+            </div>
+            <div class="meta-row"><span>Số lần nhập sai A:</span><strong id="wrongA">0</strong></div>
+            <div class="meta-row"><span>Thời gian Hộp A:</span><strong id="durA">--</strong></div>
+          </div>
+
+          <div class="station-box">
+            <div class="station-head">
+              <strong>Hộp B — Xoay núm &amp; Mở Servo</strong>
+              <span id="stepBText" class="pill pill-green">0 / 3</span>
+            </div>
+            <div class="progress-track">
+              <div id="barB" class="progress-fill box-b" style="width:0%"></div>
+            </div>
+            <div class="meta-row"><span>Số lần xoay sai B:</span><strong id="wrongB">0</strong></div>
+            <div class="meta-row"><span>Thời gian Hộp B:</span><strong id="durB">--</strong></div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="gap:10px;">
+          <div class="station-box" style="padding:10px 12px;">
+            <div class="kpi-label">Độ khó hiện tại</div>
+            <div id="valDiff" class="mono" style="font-size:18px;font-weight:800;">N = 3</div>
+          </div>
+          <div class="station-box" style="padding:10px 12px;">
+            <div class="kpi-label">Tổng số lần sai</div>
+            <div id="valWrongTotal" class="mono" style="font-size:18px;font-weight:800;">0 / 3</div>
+          </div>
+          <div class="station-box" style="padding:10px 12px;">
+            <div class="kpi-label">Đồng hồ phiên</div>
+            <div id="valElapsed" class="mono" style="font-size:18px;font-weight:800;">0.0 s</div>
+          </div>
+        </div>
+
+        <div class="security-note">
+          Bảo mật luật chơi: Mảng số bí mật <code>numbers[]</code> tuyệt đối không được truyền trong telemetry và không hiển thị trên T10/T11/N06.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Mock Scenario Simulator (Visible ONLY when MOCK_MODE=true) -->
+    <section id="mockScenarioSection" class="card hidden">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">4. Bộ Kích hoạt Kịch bản Demo (CHỈ HIỂN THỊ KHI MOCK_MODE=true)</h2>
+          <div class="card-subtitle">Kích hoạt nhanh các kịch bản test T08 / T10 / T11 / T12 / T13 / N06 không cần phần cứng</div>
+        </div>
+        <span class="pill pill-amber">MOCK SIMULATOR</span>
+      </div>
+
+      <div class="scenario-grid">
+        <button class="btn btn-green" data-scenario="win_n3">Chơi thắng chuẩn N=3</button>
+        <button class="btn btn-green" data-scenario="win_n6">Chơi thắng chuẩn N=6</button>
+        <button class="btn btn-red" data-scenario="wrong_3">Nhập sai 3 lần (FAIL / T12)</button>
+        <button class="btn btn-amber" data-scenario="session_timeout">SESSION TIMEOUT (T12)</button>
+        <button class="btn btn-red" data-scenario="node_a_offline">Node A mất kết nối (6000ms)</button>
+        <button class="btn btn-blue" data-scenario="node_a_recover">Node A kết nối lại (Clear Alarm)</button>
+        <button class="btn btn-purple" data-scenario="duplicate_event">Gửi trùng event_id (TC08 Dedup)</button>
+      </div>
+
+      <div id="scenarioFeedback" class="feedback-box">Bấm nút kịch bản bất kỳ để sinh sự kiện mô phỏng theo Protocol v1 và đồng bộ SQLite / CoreIOT...</div>
+    </section>
+
+    <!-- 5. Command & RPC Console (Latest 20 commands) -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">5. Nhật ký Lệnh &amp; Lỗi RPC (20 lệnh gần nhất từ SQLite)</h2>
+          <div class="card-subtitle">Hiển thị nguồn (LOCAL_T10 / COREIOT_RPC / WEB_T07), trạng thái ACK/REJECTED/TIMEOUT và độ trễ đo bằng perf_counter</div>
+        </div>
+        <span id="cmdCountPill" class="pill pill-muted">0 lệnh</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian (GMT+7)</th>
+              <th>Command ID</th>
+              <th>Nguồn</th>
+              <th>Lệnh</th>
+              <th>Tham số</th>
+              <th>Trạng thái</th>
+              <th>Latency (ms)</th>
+              <th>Lỗi / Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody id="commandsBody">
+            <tr><td colspan="8" style="text-align:center;color:var(--muted);">Chưa có lệnh nào được ghi nhận.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/operator.js"></script>
+</body>
+</html>

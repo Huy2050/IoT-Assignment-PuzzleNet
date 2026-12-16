@@ -22,6 +22,22 @@ __pycache__/
 venv/
 ENV/
 env/
+.pytest_cache/
+.mypy_cache/
+
+# Environment & Secrets (NEVER commit .env!)
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Local SQLite database runtime files (TV3 Gateway)
+gateway/db/*.db
+gateway/db/*.db-shm
+gateway/db/*.db-wal
+*.sqlite
+*.sqlite3
 
 # C / C++ & Embedded build artifacts
 build/
