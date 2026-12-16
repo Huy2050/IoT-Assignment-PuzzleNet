@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PuzzleNet — N06 Event Analytics Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" style="background:var(--purple);box-shadow:0 0 12px var(--purple);"></span>
+      <div>
+        <h1>PuzzleNet Event Analytics</h1>
+        <div class="brand-sub">N06 Dashboard • Phát hiện Sự kiện, Lưu bền SQLite, Lọc Đa tiêu chí &amp; Biểu đồ Thống kê</div>
+      </div>
+    </div>
+
+    <nav class="nav-links">
+      <a class="nav-link" href="/">T10 Operator Panel</a>
+      <a class="nav-link active" href="/analytics">N06 Event Analytics</a>
+    </nav>
+
+    <span id="modeBadge" class="mode-badge mock">ĐANG TẢI...</span>
+  </header>
+
+  <div id="mockBanner" class="mock-banner hidden">
+    <div>
+      <strong>CHẾ ĐỘ MOCK_MODE=true:</strong> Dữ liệu phân tích được lưu bền trong SQLite từ Mock Gateway. Nhấn F5 hoặc khởi động lại server dữ liệu vẫn còn nguyên 100% (TC13).
+    </div>
+    <div class="mono" style="font-size:12px;">UNIQUE(event_id) • Tỷ lệ ghi trùng = 0%</div>
+  </div>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="grid-kpi" style="margin-bottom:16px;">
+      <div class="kpi-box">
+        <div class="kpi-label">Tổng Sự kiện (SQLite)</div>
+        <div id="kpiTotalEvents" class="kpi-value">0</div>
+        <div id="kpiUnsynced" class="kpi-sub">Chờ sync CoreIOT: 0</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Event Detector (N06)</div>
+        <div id="kpiDetected" class="kpi-value" style="color:#fbbf24;">0</div>
+        <div class="kpi-sub">Sự kiện cấp ứng dụng</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Phiên Thắng / Thua</div>
+        <div id="kpiWinLoss" class="kpi-value" style="color:#34d399;">0 / 0</div>
+        <div id="kpiWinRate" class="kpi-sub">Tỷ lệ thắng: 0%</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">TB Thời gian Hộp A</div>
+        <div id="kpiAvgA" class="kpi-value" style="color:#22d3ee;">0.0 s</div>
+        <div class="kpi-sub">Nhớ màu &amp; nhập nút</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">TB Thời gian Hộp B</div>
+        <div id="kpiAvgB" class="kpi-value" style="color:#34d399;">0.0 s</div>
+        <div class="kpi-sub">Xoay núm &amp; giữ 3s</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Ghi trùng trong DB</div>
+        <div id="kpiDupDb" class="kpi-value" style="color:#34d399;">0</div>
+        <div id="kpiRpcAvg" class="kpi-sub">RPC TB: -- ms</div>
+      </div>
+    </section>
+
+    <!-- Filter Bar -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">1. Bộ lọc Truy vấn SQLite Bền vững (Parameterized SQL)</h2>
+          <div class="card-subtitle">Hỗ trợ lọc theo loại sự kiện (6 loại Detector + sự kiện gốc), Session ID và khoảng thời gian</div>
+        </div>
+        <button id="btnRefresh" class="btn btn-sm">Làm mới ngay</button>
+      </div>
+
+      <form id="filterForm" class="filter-bar">
+        <div class="field">
+          <label for="filterType">Loại sự kiện (event_type)</label>
+          <select id="filterType">
+            <option value="">-- Tất cả sự kiện --</option>
+            <optgroup label="Sự kiện Detector N06">
+              <option value="WRONG_STREAK_WARNING">WRONG_STREAK_WARNING</option>
+              <option value="SESSION_COMPLETED">SESSION_COMPLETED</option>
+              <option value="SESSION_FAILED">SESSION_FAILED</option>
+              <option value="NODE_A_DISCONNECTED">NODE_A_DISCONNECTED</option>
+              <option value="NODE_A_RECOVERED">NODE_A_RECOVERED</option>
+              <option value="RPC_EXECUTION_ERROR">RPC_EXECUTION_ERROR</option>
+            </optgroup>
+            <optgroup label="Sự kiện gốc Protocol v1" id="rawTypesOptGroup">
+              <option value="GAME_STATE">GAME_STATE</option>
+              <option value="A_INPUT_OK">A_INPUT_OK</option>
+              <option value="A_WRONG">A_WRONG</option>
+              <option value="A_SOLVED">A_SOLVED</option>
+              <option value="B_STEP_OK">B_STEP_OK</option>
+              <option value="B_WRONG">B_WRONG</option>
+              <option value="COMPLETE">COMPLETE</option>
+              <option value="TIMEOUT">TIMEOUT</option>
+              <option value="OFFLINE">OFFLINE</option>
+              <option value="ONLINE">ONLINE</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filterSession">Session ID</label>
+          <input id="filterSession" type="text" list="sessionList" placeholder="VD: S001" />
+          <datalist id="sessionList"></datalist>
+        </div>
+
+        <div class="field">
+          <label for="filterFrom">Từ ngày/giờ (GMT+7)</label>
+          <input id="filterFrom" type="datetime-local" />
+        </div>
+
+        <div class="field">
+          <label for="filterTo">Đến ngày/giờ (GMT+7)</label>
+          <input id="filterTo" type="datetime-local" />
+        </div>
+
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-blue">Áp dụng lọc</button>
+          <button type="button" id="btnResetFilter" class="btn">Đặt lại</button>
+          <button type="button" id="btnExportCsv" class="btn btn-green">Xuất CSV</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Charts (3 Local Canvas Charts, Zero CDN) -->
+    <section class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">2a. Số lượng Sự kiện theo Loại</h3>
+            <div class="card-subtitle">Màu vàng: sự kiện Detector N06</div>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="chartByType" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">2b. Thắng / Thua theo Độ khó (N = 3..6)</h3>
+            <div class="card-subtitle">Tổng hợp từ bảng sessions (SQLite)</div>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="chartWinLoss" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">2c. Thời gian Hoàn thành Hộp A vs Hộp B (s)</h3>
+            <div class="card-subtitle">Trung bình tổng &amp; các phiên gần nhất</div>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="chartDuration" class="chart-canvas"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persistent Event History Table -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">3. Bảng Lịch sử Sự kiện Bền vững (SQLite `events`)</h2>
+          <div class="card-subtitle">Dữ liệu đọc trực tiếp từ SQLite • Nhấn F5 hoặc khởi động lại Gateway không mất dữ liệu</div>
+        </div>
+        <span id="eventCountPill" class="pill pill-cyan">0 bản ghi</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Thời gian (GMT+7)</th>
+              <th>Event ID (UNIQUE)</th>
+              <th>Session</th>
+              <th>Nguồn</th>
+              <th>Loại sự kiện</th>
+              <th>CoreIOT Sync</th>
+              <th>Tóm tắt dữ liệu JSON (không lộ numbers[])</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);">Đang tải dữ liệu từ SQLite...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/charts.js"></script>
+  <script src="/static/analytics.js"></script>
+</body>
+</html>

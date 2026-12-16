@@ -1,0 +1,2 @@
+mode,event_id,sent_count,stored_rows,duplicates_blocked,duplicate_rate_pct
+MOCK_LOCAL,A-00018,25,1,24,0.0
