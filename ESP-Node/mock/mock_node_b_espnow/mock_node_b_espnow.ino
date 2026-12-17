@@ -17,10 +17,10 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 
-#define ESPNOW_PROTOCOL_VERSION     1
+#define ESPNOW_PROTOCOL_VERSION     2
 #define ESPNOW_NODE_ID_A            'A'
 #define ESPNOW_NODE_ID_B            'B'
-#define ESPNOW_MAX_SESSION_ID_LEN   16
+#define ESPNOW_MAX_SESSION_ID_LEN   24
 #define ESPNOW_MAX_SEQ_LEN          6
 #define ESPNOW_CHANNEL              1
 
@@ -59,6 +59,8 @@ typedef struct __attribute__((packed)) {
     uint8_t  step;
     uint8_t  attempts;
 } EspNowPacket;
+
+static_assert(sizeof(EspNowPacket) == 56, "EspNowPacket phai co kich thuoc 56 byte theo Protocol v2!");
 
 static uint32_t s_seqB = 0;
 static uint32_t s_sessionCounter = 0;

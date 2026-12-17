@@ -14,13 +14,14 @@
 #include <stdio.h>
 
 // ============================================================================
-// Cấu hình giao thức ESP-NOW (PuzzleNet Protocol v1 - Node A / TV1)
+// Cấu hình giao thức ESP-NOW (PuzzleNet Protocol v2 - Node A / TV1)
+// Khớp từng byte với YoloUno-Node/include/puzzlenet_wire.h (56 bytes, kênh 1)
 // ============================================================================
-#define ESPNOW_PROTOCOL_VERSION         1
+#define ESPNOW_PROTOCOL_VERSION         2
 #define ESPNOW_NODE_ID_A                'A'
 #define ESPNOW_NODE_ID_B                'B'
 
-#define ESPNOW_MAX_SESSION_ID_LEN       16
+#define ESPNOW_MAX_SESSION_ID_LEN       24
 #define ESPNOW_MAX_SEQ_LEN              6       // Độ khó N = 3..6
 
 #define ESPNOW_DEFAULT_CHANNEL          1       // Chốt kênh Wi-Fi chung giữa Node A & YoloUNO (B)
@@ -73,14 +74,14 @@ typedef enum : uint8_t {
     ACK_ERR_INVALID_STATE   = 4
 } EspNowAckStatus;
 
-// Gói tin ESP-NOW (Packed, <= 250 bytes theo giới hạn ESP-NOW v1)
+// Gói tin ESP-NOW (Packed, cố định 56 bytes theo PuzzleNet Protocol v2)
 typedef struct __attribute__((packed)) {
-    uint8_t  version;                           // Phiên bản giao thức (v = 1)
+    uint8_t  version;                           // Phiên bản giao thức (v = 2)
     uint8_t  src;                               // Nguồn gửi: 'A' hoặc 'B'
     uint8_t  type;                              // EspNowMsgType
     uint8_t  nodeState;                         // NodeAState hiện tại
     uint8_t  statusCode;                        // EspNowAckStatus (dùng trong MSG_ACK)
-    char     sessionId[ESPNOW_MAX_SESSION_ID_LEN]; // Mã phiên, vd: "S001"
+    char     sessionId[ESPNOW_MAX_SESSION_ID_LEN]; // Mã phiên, vd: "S-1A2B3C4D-00000001"
     uint32_t seq;                               // Số thứ tự tăng dần theo từng node
     uint32_t ackSeq;                            // seq của gói tin đang được xác nhận (ACK)
     uint32_t tMs;                               // Thời gian monotonic millis() tại thiết bị gửi
@@ -91,7 +92,7 @@ typedef struct __attribute__((packed)) {
     uint8_t  attempts;                          // Số lần thử / số lần sai
 } EspNowPacket;
 
-static_assert(sizeof(EspNowPacket) <= 250, "EspNowPacket vuot qua gioi han 250 byte cua ESP-NOW!");
+static_assert(sizeof(EspNowPacket) == 56, "EspNowPacket phai co kich thuoc 56 byte theo Protocol v2!");
 
 // Thống kê phục vụ đo đạc & báo cáo
 typedef struct {

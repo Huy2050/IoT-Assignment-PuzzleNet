@@ -122,7 +122,7 @@ static void sendAckForPacket(const EspNowPacket *rxPkt, EspNowAckStatus status) 
 
     sendRawPacket(&ack);
 
-    char eventId[16];
+    char eventId[20];
     espNowFormatEventId(ack.src, ack.seq, eventId, sizeof(eventId));
     Serial.printf("[ESP-NOW] TX ACK event=%s session=%s ack_seq=%lu status=%u state=%u\n",
                   eventId, ack.sessionId, (unsigned long)ack.ackSeq,
@@ -207,7 +207,12 @@ static void handleIncomingPacket(const RxQueueItem *item) {
     s_lastPeerRxMs = millis();
     updatePeerConnection(true);
 
-    // 1. Kiểm tra phiên bản giao thức
+    // 1. Kiểm tra phiên bản giao thức và chuỗi sessionId kết thúc hợp lệ
+    if (memchr(pkt->sessionId, '\0', sizeof(pkt->sessionId)) == NULL) {
+        Serial.println("[ESP-NOW] RX malformed packet: sessionId not NUL-terminated");
+        return;
+    }
+
     if (pkt->version != ESPNOW_PROTOCOL_VERSION) {
         Serial.printf("[ESP-NOW] RX bad version=%u (expected %u)\n",
                       (unsigned)pkt->version, (unsigned)ESPNOW_PROTOCOL_VERSION);
@@ -217,7 +222,7 @@ static void handleIncomingPacket(const RxQueueItem *item) {
         return;
     }
 
-    char eventId[16];
+    char eventId[20];
     espNowFormatEventId(pkt->src, pkt->seq, eventId, sizeof(eventId));
 
     // 2. Xử lý bản tin ACK từ Node B
@@ -324,6 +329,7 @@ bool initEspNow(const uint8_t peerMac[6], uint8_t wifiChannel) {
     memset(&peerInfo, 0, sizeof(peerInfo));
     memcpy(peerInfo.peer_addr, s_peerMac, 6);
     peerInfo.channel = wifiChannel;
+    peerInfo.ifidx = WIFI_IF_STA;
     peerInfo.encrypt = false;
 
     if (esp_now_is_peer_exist(s_peerMac)) {
@@ -388,7 +394,7 @@ void espNowTask(void *pvParameters) {
 
         // 3. Nếu không đang chờ ACK, lấy gói tiếp theo từ txQueue để gửi
         if (!s_waitingAck && xQueueReceive(s_txQueue, &txItem, 0) == pdTRUE) {
-            char eventId[16];
+            char eventId[20];
             espNowFormatEventId(txItem.pkt.src, txItem.pkt.seq, eventId, sizeof(eventId));
 
             bool ok = sendRawPacket(&txItem.pkt);

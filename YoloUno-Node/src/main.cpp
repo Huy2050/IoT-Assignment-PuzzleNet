@@ -3,9 +3,13 @@
 #include "esp_system.h"
 
 #include "box_b_config.h"
+#include "game_controller_api.h"
+#include "box_b_webserver.h"
 #include <puzzlenet_wire.h>
-#if PUZZLENET_LIVE
+#if PUZZLENET_LIVE || WEBSERVER_ENABLED
 #include <WiFi.h>
+#endif
+#if PUZZLENET_LIVE
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <Wire.h>
@@ -315,6 +319,146 @@ static void resumeGame() {
 #include "box_b_live.h"
 #endif
 
+// ============================================================================
+// Hien thuc Game Controller API (game_controller_api.h) cho Webserver T07
+// ============================================================================
+GameStatusSnapshot gcGetStatus() {
+  GameStatusSnapshot st{};
+  snprintf(st.sessionId, sizeof(st.sessionId), "%s", game.id);
+  st.state = stateName(game.state);
+  st.difficulty = game.n ? game.n : configuredDifficulty;
+  st.configuredDifficulty = configuredDifficulty;
+  st.stepA = game.stepA;
+  st.stepB = game.stepB;
+  st.wrongA = game.wrongA;
+  st.wrongB = game.wrongB;
+  st.knob = game.knob;
+  st.nodeAOnline = nodeAOnline;
+  st.nodeBOnline = true;
+#if PUZZLENET_LIVE
+  st.liveMode = true;
+  st.commandPending = pendingCommand.active;
+#else
+  st.liveMode = false;
+  st.commandPending = false;
+#endif
+  st.bootId = bootId;
+  snprintf(st.wifiMac, sizeof(st.wifiMac), "%s", wifiMac.c_str());
+  String ip = getWebServerIp();
+  snprintf(st.apIp, sizeof(st.apIp), "%s", ip.c_str());
+  st.wifiChannel = WEBSERVER_AP_CHANNEL;
+  return st;
+}
+
+#if PUZZLENET_LIVE
+static GameCommandResult waitWebRadioCommand() {
+  const uint32_t startedAt = millis();
+  while (pendingCommand.active &&
+         (uint32_t)(millis() - startedAt) < WEBSERVER_CMD_WAIT_MS) {
+    tickLive();
+    updateGame();
+    retryEvents();
+    delay(5);
+  }
+  if (pendingCommand.active) {
+    finishRadioCommand(false, "node_a_ack_timeout");
+  }
+  return GameCommandResult{lastRadioCmdOk, lastRadioCmdReason, gcGetStatus()};
+}
+#endif
+
+GameCommandResult gcStart(int difficulty) {
+  if (difficulty < 3 || difficulty > 6) {
+    return GameCommandResult{false, "difficulty_out_of_range", gcGetStatus()};
+  }
+  if (game.state != IDLE && game.state != COMPLETED && game.state != FAILED) {
+    return GameCommandResult{false, "not_idle", gcGetStatus()};
+  }
+#if PUZZLENET_LIVE
+  if (pendingCommand.active) {
+    return GameCommandResult{false, "command_in_progress", gcGetStatus()};
+  }
+  if (!nodeAOnline) {
+    return GameCommandResult{false, "node_a_offline", gcGetStatus()};
+  }
+  startGame(static_cast<uint8_t>(difficulty), false);
+  sendRadioCommand("WEB-START", MSG_CONFIG_SESSION, game.id, false);
+  return waitWebRadioCommand();
+#else
+  startGame(static_cast<uint8_t>(difficulty), true);
+  return GameCommandResult{true, "", gcGetStatus()};
+#endif
+}
+
+GameCommandResult gcPause() {
+  if (game.state != SHOWING && game.state != A_INPUT && game.state != B_ACTIVE) {
+    return GameCommandResult{false, "cannot_pause", gcGetStatus()};
+  }
+#if PUZZLENET_LIVE
+  if (pendingCommand.active) {
+    return GameCommandResult{false, "command_in_progress", gcGetStatus()};
+  }
+  game.previousState = game.state;
+  game.pauseSince = millis();
+  game.state = PAUSED;
+  sendRadioCommand("WEB-PAUSE", MSG_PAUSE, game.id, false);
+  return waitWebRadioCommand();
+#else
+  game.previousState = game.state;
+  game.pauseSince = millis();
+  game.state = PAUSED;
+  sendEvent("GAME_STATE");
+  return GameCommandResult{true, "", gcGetStatus()};
+#endif
+}
+
+GameCommandResult gcResume() {
+  if (game.state != PAUSED) {
+    return GameCommandResult{false, "not_paused", gcGetStatus()};
+  }
+#if PUZZLENET_LIVE
+  if (pendingCommand.active) {
+    return GameCommandResult{false, "command_in_progress", gcGetStatus()};
+  }
+  sendRadioCommand("WEB-RESUME", MSG_RESUME, game.id, false);
+  return waitWebRadioCommand();
+#else
+  resumeGame();
+  sendEvent("GAME_STATE");
+  return GameCommandResult{true, "", gcGetStatus()};
+#endif
+}
+
+GameCommandResult gcReset() {
+#if PUZZLENET_LIVE
+  if (pendingCommand.active) {
+    return GameCommandResult{false, "command_in_progress", gcGetStatus()};
+  }
+#endif
+  char ended[sizeof(game.id)];
+  memcpy(ended, game.id, sizeof(ended));
+  resetGame();
+  sendEvent("GAME_STATE", -1, "B", ended);
+#if PUZZLENET_LIVE
+  if (radioReady && nodeAOnline) {
+    sendRadioCommand("WEB-RESET", MSG_RESET, ended, false);
+    return waitWebRadioCommand();
+  }
+#endif
+  return GameCommandResult{true, "", gcGetStatus()};
+}
+
+GameCommandResult gcSetDifficulty(int difficulty) {
+  if (game.state != IDLE && game.state != COMPLETED && game.state != FAILED) {
+    return GameCommandResult{false, "session_active", gcGetStatus()};
+  }
+  if (difficulty < 3 || difficulty > 6) {
+    return GameCommandResult{false, "invalid_difficulty", gcGetStatus()};
+  }
+  configuredDifficulty = static_cast<uint8_t>(difficulty);
+  return GameCommandResult{true, "", gcGetStatus()};
+}
+
 void handleLine(const String &line) {
   JsonDocument doc;
   DeserializationError error = deserializeJson(doc, line);
@@ -445,6 +589,10 @@ void setup() {
 #if PUZZLENET_LIVE
   setupLive();
 #endif
+  setupWebServer();
+#if WEBSERVER_ENABLED
+  if (!wifiMac.length()) wifiMac = WiFi.macAddress();
+#endif
   inputLine.reserve(MAX_LINE);
   resetGame();
   // No Serial.println(text) here: all output MUST be JSON Lines.
@@ -465,6 +613,7 @@ void loop() {
 #if PUZZLENET_LIVE
   tickLive();
 #endif
+  tickWebServer();
   updateGame();
   retryEvents();
   delay(5);

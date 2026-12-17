@@ -2,6 +2,7 @@
 
 struct RadioCommand {
   bool active = false;
+  bool emitSerialReply = true;
   String id;
   EspNowPacket packet{};
   uint32_t sentAt = 0;
@@ -9,6 +10,8 @@ struct RadioCommand {
 };
 
 static RadioCommand pendingCommand;
+static bool lastRadioCmdOk = false;
+static const char *lastRadioCmdReason = "";
 static QueueHandle_t radioRx = nullptr;
 static uint32_t radioSeq = 0;
 static uint32_t lastPeerAt = 0;
@@ -47,9 +50,11 @@ static void sendRadioAck(const EspNowPacket &received, uint8_t status) {
   transmit(pkt);
 }
 
-static void sendRadioCommand(const String &id, uint8_t type, const char *session) {
+static void sendRadioCommand(const String &id, uint8_t type, const char *session,
+                             bool emitSerialReply = true) {
   pendingCommand = RadioCommand{};
   pendingCommand.id = id;
+  pendingCommand.emitSerialReply = emitSerialReply;
   pendingCommand.packet = newPacket(type, session);
   if (type == MSG_CONFIG_SESSION) {
     pendingCommand.packet.seqLen = game.n;
@@ -64,11 +69,14 @@ static void sendRadioCommand(const String &id, uint8_t type, const char *session
 static void finishRadioCommand(bool ok, const char *reason) {
   const uint8_t type = pendingCommand.packet.type;
   const String id = pendingCommand.id;
+  const bool emitSerialReply = pendingCommand.emitSerialReply;
   pendingCommand.active = false;
+  lastRadioCmdOk = ok;
+  lastRadioCmdReason = ok ? "" : (reason ? reason : "unknown_error");
   if (!ok && type == MSG_CONFIG_SESSION) resetGame();
   if (ok && type == MSG_RESUME && game.state == PAUSED) resumeGame();
   if ((ok && type != MSG_RESET) || (!ok && type == MSG_PAUSE)) sendEvent("GAME_STATE");
-  sendReply(id, ok, reason);
+  if (emitSerialReply) sendReply(id, ok, reason);
 }
 
 static void receiveRadio(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
@@ -171,7 +179,15 @@ static void setupLive() {
     }
     if (lcdReady) { lcd.begin(); lcd.backlight(); }
   }
+#if WEBSERVER_ENABLED
+  // Bat SoftAP co dinh kenh ESPNOW_DEFAULT_CHANNEL (kenh 1) truoc khi khoi tao ESP-NOW
+  // de Webserver T07 va ESP-NOW chay dong thoi khong bi lech kenh.
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP(WEBSERVER_AP_SSID, WEBSERVER_AP_PASS, WEBSERVER_AP_CHANNEL, 0,
+              WEBSERVER_AP_MAX_CONN);
+#else
   WiFi.mode(WIFI_STA);
+#endif
   wifiMac = WiFi.macAddress();
   radioSeq = esp_random();
   if (!(NODE_A_MAC[0] | NODE_A_MAC[1] | NODE_A_MAC[2] |

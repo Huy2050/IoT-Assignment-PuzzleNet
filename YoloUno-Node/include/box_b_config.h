@@ -16,3 +16,16 @@ constexpr uint8_t LCD_ADDRESS = 0x27;
 
 // Fill in Node A's Wi-Fi Station MAC before running live.
 constexpr uint8_t NODE_A_MAC[6] = {0, 0, 0, 0, 0, 0};
+
+// ============================================================================
+// Webserver T07 (SoftAP co dinh kenh 1, khong xung dot ESP-NOW voi Node A)
+// ============================================================================
+#ifndef WEBSERVER_ENABLED
+#define WEBSERVER_ENABLED       1
+#endif
+constexpr uint16_t WEBSERVER_PORT        = 80;
+constexpr char WEBSERVER_AP_SSID[]       = "PuzzleNet-BoxB";
+constexpr char WEBSERVER_AP_PASS[]       = "puzzlenet123";
+constexpr uint8_t WEBSERVER_AP_CHANNEL   = 1;     // Khop ESPNOW_DEFAULT_CHANNEL
+constexpr uint8_t WEBSERVER_AP_MAX_CONN  = 4;
+constexpr uint32_t WEBSERVER_CMD_WAIT_MS = 1500;  // Cho ACK ESP-NOW tu Node A (toi da 3x300ms + du phong)
