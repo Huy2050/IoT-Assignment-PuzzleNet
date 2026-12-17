@@ -1,0 +1,2 @@
+mode,events_created_offline,events_synced_after_puback,recovery_rate_pct,original_ts_preserved
+MOCK_LOCAL_STUB_MQTT,10,10,100.0,True
