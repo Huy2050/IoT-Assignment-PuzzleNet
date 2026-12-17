@@ -2,7 +2,7 @@
 #include <Arduino.h>
 
 // Confirm these GPIO numbers in the official OhStem pin map before enabling I/O.
-constexpr int POT_GPIO = -1;
+constexpr int POT_GPIO = 1;
 constexpr int SERVO_GPIO = -1;
 constexpr int LCD_SDA_GPIO = -1;
 constexpr int LCD_SCL_GPIO = -1;
