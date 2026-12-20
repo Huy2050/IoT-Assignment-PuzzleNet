@@ -1,7 +1,7 @@
 """Automated CoreIOT (ThingsBoard Community Edition) Provisioning Script for PuzzleNet TV3.
 
 Provisions T12 RuleChain, Device Profile & Device (`PuzzleNet-Gateway-01`), local `.env`
-Access Token, T11 Dashboard (`PuzzleNet-Dashboard-T11`), T13 Notification Rule, and runs
+Access Token, T11 Dashboard (`PuzzleNet - Giám sát trò chơi`), T13 Notification Rule, and runs
 a live MQTT telemetry check.
 
 Security guarantees:
@@ -39,7 +39,7 @@ FALLBACK_PROFILE_NAME = "PuzzleNet-Profile"
 TARGET_DEVICE_NAME = "PuzzleNet-Gateway-01"
 MISTAKEN_DEVICE_NAME = "PuzzleNet-Profile"
 TARGET_RULECHAIN_NAME = "PuzzleNet-RuleChain"
-TARGET_DASHBOARD_NAME = "PuzzleNet-Dashboard-T11"
+TARGET_DASHBOARD_NAME = "PuzzleNet - Giám sát trò chơi"
 SAMPLE_ALIAS_NAME = "IoT Assignment Alias"
 
 ALARM_TYPES = ["WRONG_LIMIT_EXCEEDED", "SESSION_TIMEOUT", "NODE_A_OFFLINE"]
@@ -229,7 +229,7 @@ def inspect_server_state(client: CoreIOTClient, user_info: dict[str, Any]) -> di
     existing_gw_device = next((d for d in devices if d.get("name") == TARGET_DEVICE_NAME), None)
     mistaken_device = next((d for d in devices if d.get("name") == MISTAKEN_DEVICE_NAME), None)
 
-    # Check dashboards for IoT Assignment Alias sample & existing PuzzleNet-Dashboard-T11
+    # Check dashboards for IoT Assignment Alias sample & existing PuzzleNet - Giám sát trò chơi
     sample_dashboard_full = None
     existing_t11_dashboard_full = None
     for d in dashboards:
@@ -1027,11 +1027,11 @@ def provision_dashboard(
 
     # Row 0 (height 3): 5 Status Cards (`session_id`, `state`, `difficulty`, `node_a_online`, `node_b_online`)
     status_cards = [
-        ("Session ID", "session_id", "#38bdf8", 0, 5),
+        ("Mã phiên", "session_id", "#38bdf8", 0, 5),
         ("Game State", "state", "#a855f7", 5, 5),
-        ("Difficulty (N)", "difficulty", "#f59e0b", 10, 4),
-        ("Node A Online", "node_a_online", "#10b981", 14, 5),
-        ("Node B Online", "node_b_online", "#10b981", 19, 5),
+        ("Độ khó ban đầu", "difficulty", "#f59e0b", 10, 4),
+        ("Kết nối hộp A", "node_a_online", "#10b981", 14, 5),
+        ("Kết nối hộp B", "node_b_online", "#10b981", 19, 5),
     ]
     for title, key, color, col, sx in status_cards:
         wid = str(uuid.uuid4())
@@ -1083,7 +1083,7 @@ def provision_dashboard(
                     "entityAliasId": alias_id,
                     "dataKeys": [
                         _make_data_key("session_id", "Session", "#38bdf8"),
-                        _make_data_key("state", "State", "#a855f7"),
+                        _make_data_key("state", "Trạng thái", "#a855f7"),
                         _make_data_key("difficulty", "N", "#f59e0b", 0),
                         _make_data_key("step_a", "Step A", "#06b6d4", 0),
                         _make_data_key("step_b", "Step B", "#10b981", 0),
@@ -1115,14 +1115,14 @@ def provision_dashboard(
 
     # Row 3 (col 14..24, height 4): Two-way RPC Control Buttons (START, PAUSE, RESUME, RESET, SET_DIFFICULTY 3..6)
     rpc_specs = [
-        ("START", "START", {}, "#059669", 3, 14, 5, 2),
-        ("PAUSE", "PAUSE", {}, "#d97706", 3, 19, 5, 2),
-        ("RESUME", "RESUME", {}, "#2563eb", 5, 14, 5, 2),
-        ("RESET", "RESET", {}, "#dc2626", 5, 19, 5, 2),
-        ("SET N=3", "SET_DIFFICULTY", {"difficulty": 3}, "#475569", 7, 14, 2, 2),
-        ("SET N=4", "SET_DIFFICULTY", {"difficulty": 4}, "#475569", 7, 16, 3, 2),
-        ("SET N=5", "SET_DIFFICULTY", {"difficulty": 5}, "#475569", 7, 19, 2, 2),
-        ("SET N=6", "SET_DIFFICULTY", {"difficulty": 6}, "#475569", 7, 21, 3, 2),
+        ("Bắt đầu", "START", {}, "#059669", 3, 14, 5, 2),
+        ("Tạm dừng", "PAUSE", {}, "#d97706", 3, 19, 5, 2),
+        ("Tiếp tục", "RESUME", {}, "#2563eb", 5, 14, 5, 2),
+        ("Đặt lại", "RESET", {}, "#dc2626", 5, 19, 5, 2),
+        ("Độ khó N=3", "SET_DIFFICULTY", {"difficulty": 3}, "#475569", 7, 14, 2, 2),
+        ("Độ khó N=4", "SET_DIFFICULTY", {"difficulty": 4}, "#475569", 7, 16, 3, 2),
+        ("Độ khó N=5", "SET_DIFFICULTY", {"difficulty": 5}, "#475569", 7, 19, 2, 2),
+        ("Độ khó N=6", "SET_DIFFICULTY", {"difficulty": 6}, "#475569", 7, 21, 3, 2),
     ]
     for title, method, params_val, color, r, c, sx, sy in rpc_specs:
         wid_rpc, wdef_rpc, _ = _build_rpc_button_widget(
@@ -1140,12 +1140,12 @@ def provision_dashboard(
         )
         add_widget(wid_rpc, wdef_rpc, row=r, col=c, sx=sx, sy=sy)
 
-    # Row 7 (col 0..14, height 7): Time-series Chart (`wrong_attempts`, `rpc_latency_ms`, `duration_a_s`, `duration_b_s`)
+    # Row 7 (col 0..14, height 7): Time-series Chart (`wrong_attempts`, `rpc_latency_ms`)
     wid_chart = str(uuid.uuid4())
     chart_cfg = copy.deepcopy(chart_default)
     chart_cfg.update(
         {
-            "title": "Bieu do Telemetry (wrong_attempts, rpc_latency_ms, duration_a_s, duration_b_s)",
+            "title": "Số lần sai và thời gian phản hồi",
             "showTitle": True,
             "dropShadow": True,
             "useDashboardTimewindow": True,
@@ -1156,8 +1156,6 @@ def provision_dashboard(
                     "dataKeys": [
                         _make_data_key("wrong_attempts", "Wrong Attempts", "#ef4444", 0),
                         _make_data_key("rpc_latency_ms", "RPC Latency (ms)", "#a855f7", 1),
-                        _make_data_key("duration_a_s", "Duration A (s)", "#06b6d4", 2),
-                        _make_data_key("duration_b_s", "Duration B (s)", "#10b981", 2),
                     ],
                 }
             ],
@@ -1455,8 +1453,6 @@ def send_test_telemetry_mqtt(host: str, port: int, access_token: str) -> bool:
         "node_b_online": True,
         "event_type": "PROVISION_TEST",
         "rpc_latency_ms": 0,
-        "duration_a_s": 0,
-        "duration_b_s": 0,
     }
     try:
         mclient = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
@@ -1551,7 +1547,7 @@ def main() -> int:
     print("\n[4/7] Cau hinh Device Profile, Device PuzzleNet-Gateway-01 & cap nhat .env ...")
     target_profile, saved_dev, access_token = provision_profile_and_device(client, state, saved_rc, base_url)
 
-    print("\n[5/7] Tao Dashboard PuzzleNet-Dashboard-T11 (T11) + Export JSON ...")
+    print("\n[5/7] Tao Dashboard PuzzleNet - Giám sát trò chơi (T11) + Export JSON ...")
     saved_dash = provision_dashboard(client, state, target_profile)
 
     print("\n[6/7] Cau hinh Notification Template & Rule (T13) ...")

@@ -19,7 +19,7 @@ const char kIndexHtml[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PuzzleNet - Box B Local Webserver (T07)</title>
+<title>PuzzleNet - Điều khiển hộp B</title>
 <style>
   :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#f1f5f9;--muted:#94a3b8;
         --ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--accent:#38bdf8;}
@@ -57,7 +57,7 @@ const char kIndexHtml[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1>PuzzleNet &middot; YoloUNO Local Webserver (T07)</h1>
+  <h1>PuzzleNet &middot; Điều khiển hộp B</h1>
   <div class="badges">
     <span id="bMode" class="badge info">MODE: --</span>
     <span id="bNodeA" class="badge err">Node A: --</span>
@@ -66,7 +66,7 @@ const char kIndexHtml[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 </header>
 
 <section class="card">
-  <h2>Trang thai phien choi</h2>
+  <h2>Trạng thái phiên chơi</h2>
   <div class="grid">
     <div class="metric"><div class="k">State</div><div id="mState" class="v">--</div></div>
     <div class="metric"><div class="k">Session ID</div><div id="mSession" class="v">--</div></div>
@@ -84,25 +84,25 @@ const char kIndexHtml[] PROGMEM = R"rawliteral(<!DOCTYPE html>
 </section>
 
 <section class="card">
-  <h2>Dieu khien tro choi</h2>
+  <h2>Điều khiển trò chơi</h2>
   <div class="controls">
-    <label for="selDiff">Do kho N:</label>
+    <label for="selDiff">Độ khó N:</label>
     <select id="selDiff">
       <option value="3">3 (De)</option>
       <option value="4">4 (Trung binh)</option>
       <option value="5">5 (Kho)</option>
       <option value="6">6 (Rat kho)</option>
     </select>
-    <button class="btn-diff" onclick="setDifficulty()">Set Difficulty</button>
-    <button class="btn-start" onclick="sendCmd('/start',{difficulty:getDiff()})">START</button>
-    <button class="btn-pause" onclick="sendCmd('/pause',{})">PAUSE</button>
-    <button class="btn-resume" onclick="sendCmd('/resume',{})">RESUME</button>
-    <button class="btn-reset" onclick="sendCmd('/reset',{})">RESET</button>
+    <button class="btn-diff" onclick="setDifficulty()">Đặt độ khó</button>
+    <button class="btn-start" onclick="sendCmd('/start',{difficulty:getDiff()})">Bắt đầu</button>
+    <button class="btn-pause" onclick="sendCmd('/pause',{})">Tạm dừng</button>
+    <button class="btn-resume" onclick="sendCmd('/resume',{})">Tiếp tục</button>
+    <button class="btn-reset" onclick="sendCmd('/reset',{})">Đặt lại</button>
   </div>
 </section>
 
 <section class="card">
-  <h2>Log phan hoi API</h2>
+  <h2>Kết quả điều khiển</h2>
   <div id="log">San sang. Dang tai trang thai tu GET /status ...</div>
 </section>
 
@@ -124,8 +124,8 @@ function renderStatus(s){
   $('mState').textContent = s.state || '--';
   $('mSession').textContent = s.session_id || '(none)';
   $('mDiff').textContent = (s.difficulty || s.configured_difficulty || '--') + ' (cfg: ' + (s.configured_difficulty || '--') + ')';
-  $('mStep').textContent = 'A:' + (s.step_a ?? 0) + ' | B:' + (s.step_b ?? 0);
-  $('mWrong').textContent = 'A:' + (s.wrong_a ?? 0) + '/3 | B:' + (s.wrong_b ?? 0) + '/3';
+  $('mStep').textContent = 'Luot ' + (s.round ?? 0) + '/3 | A: ' + s.step_a + '/' + s.seq_len + ' | B: ' + s.step_b + '/3';
+  $('mWrong').textContent = 'A: ' + s.wrong_a + ' | B: ' + s.wrong_b + ' | Con: ' + s.retries_left;
   $('mKnob').textContent = (s.knob !== undefined && s.knob >= 0) ? s.knob : '--';
   $('mMac').textContent = s.wifi_mac || '--';
   $('mIp').textContent = s.ap_ip || '--';
@@ -196,6 +196,9 @@ void writeStatusObject(JsonObject obj, const GameStatusSnapshot &st) {
   obj["state"] = st.state;
   obj["difficulty"] = st.difficulty;
   obj["configured_difficulty"] = st.configuredDifficulty;
+  obj["round"] = st.round;
+  obj["seq_len"] = st.seqLen;
+  obj["retries_left"] = st.retriesLeft;
   obj["step_a"] = st.stepA;
   obj["step_b"] = st.stepB;
   obj["wrong_a"] = st.wrongA;

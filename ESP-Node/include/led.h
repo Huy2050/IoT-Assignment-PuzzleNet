@@ -5,7 +5,6 @@
 
 void initLed(void);
 void setLed(uint8_t idx, bool on);
-bool toggleLed(uint8_t idx);
 void setAllLeds(bool on);
 void allLedsOff(void);
 

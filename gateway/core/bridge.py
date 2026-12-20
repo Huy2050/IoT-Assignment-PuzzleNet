@@ -3,7 +3,6 @@ import json
 import logging
 import queue
 import threading
-import time
 import uuid
 
 import serial
@@ -88,7 +87,7 @@ class SerialBridge:
                 'node_a_online': self.snapshot.get('node_a_online') if self.connected else None}
 
     def _update_snapshot(self, data):
-        for key in ("wifi_mac", "node_a_online", "difficulty", "configured_difficulty", "step_a", "step_b", "wrong_a", "wrong_b"):
+        for key in ("wifi_mac", "node_a_online", "difficulty", "configured_difficulty", "round", "seq_len", "retries_left", "step_a", "step_b", "wrong_a", "wrong_b"):
             if key in data:
                 self.snapshot[key] = data[key]
 

@@ -1,12 +1,13 @@
 #pragma once
 #include <stdint.h>
 
-#define ESPNOW_PROTOCOL_VERSION         2
+#define ESPNOW_PROTOCOL_VERSION         3
 #define ESPNOW_NODE_ID_A                'A'
 #define ESPNOW_NODE_ID_B                'B'
 
 #define ESPNOW_MAX_SESSION_ID_LEN       24
-#define ESPNOW_MAX_SEQ_LEN              6       // Độ khó N = 3..6
+#define ESPNOW_MAX_SEQ_LEN              8
+#define GAME_ROUNDS 3
 
 #define ESPNOW_DEFAULT_CHANNEL          1       // Chốt kênh Wi-Fi chung giữa Node A & YoloUNO (B)
 #define ESPNOW_ACK_TIMEOUT_MS           300     // Thời gian chờ ACK trước khi retry (ms)
@@ -33,6 +34,7 @@ typedef enum : uint8_t {
     MSG_PAUSE           = 13,
     MSG_RESUME          = 14,
     MSG_RESET           = 15,
+    MSG_SESSION_END     = 16,
 
     // A -> B (ESP Node A -> YoloUNO)
     MSG_A_INPUT_OK      = 20,
@@ -58,7 +60,7 @@ typedef enum : uint8_t {
     ACK_ERR_INVALID_STATE   = 4
 } EspNowAckStatus;
 
-// Gói tin ESP-NOW PuzzleNet v2 có kích thước cố định 56 byte.
+// Gói tin ESP-NOW PuzzleNet v3 có kích thước cố định 54 byte.
 typedef struct __attribute__((packed)) {
     uint8_t  version;                           // Phiên bản giao thức (v = 2)
     uint8_t  src;                               // Nguồn gửi: 'A' hoặc 'B'
@@ -71,9 +73,10 @@ typedef struct __attribute__((packed)) {
     uint32_t tMs;                               // Thời gian monotonic millis() tại thiết bị gửi
     uint8_t  seqLen;                            // Độ khó N (3..6) cho CONFIG_SESSION
     uint8_t  colors[ESPNOW_MAX_SEQ_LEN];        // Chuỗi màu (0..3)
-    uint8_t  numbers[ESPNOW_MAX_SEQ_LEN];       // Chuỗi số bí mật (10..90)
+    uint8_t  secret;
+    uint8_t  round;
     uint8_t  step;                              // Bước hiện tại (cho A_INPUT_OK / A_WRONG)
     uint8_t  attempts;                          // Số lần thử / số lần sai
 } EspNowPacket;
 
-static_assert(sizeof(EspNowPacket) == 56, "EspNowPacket must have the v2 wire size");
+static_assert(sizeof(EspNowPacket) == 54, "EspNowPacket must have the v3 wire size");

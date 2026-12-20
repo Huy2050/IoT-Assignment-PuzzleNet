@@ -68,7 +68,8 @@ static const NodeATransportOps s_mockTransportOps = {
     .sendWrong    = mockSendWrong,
     .sendSolved   = mockSendSolved,
     .setNodeState = mockSetNodeState,
-    .setSessionId = mockSetSessionId
+    .setSessionId = mockSetSessionId,
+    .setRound = nullptr
 };
 
 // ============================================================================
@@ -102,26 +103,19 @@ static void sendConfigSession(uint8_t seqLen, bool fixedPattern) {
 
     EspNowPacket pkt = makeBasePacketFromB(MSG_CONFIG_SESSION);
     pkt.seqLen = seqLen;
+    pkt.round = 1;
 
     if (fixedPattern) {
         const uint8_t fixedColors[3]  = {BTN_RED, BTN_BLUE, BTN_GREEN};
-        const uint8_t fixedNumbers[3] = {20, 50, 80};
+
         pkt.seqLen = 3;
         memcpy(pkt.colors, fixedColors, 3);
-        memcpy(pkt.numbers, fixedNumbers, 3);
+        pkt.secret = 80;
     } else {
-        uint8_t prevNum = 0;
+        pkt.secret = ((esp_random() % 9) + 1) * 10;
         for (uint8_t i = 0; i < seqLen; i++) {
             // Màu thuộc tập 4 màu (cho phép trùng màu theo mục 6.2)
             pkt.colors[i] = (uint8_t)(esp_random() % NUM_LEDS);
-
-            // Số bí mật thuộc {10, 20, ..., 90}, không trùng 2 số liên tiếp (mục 2.2 & 6.2)
-            uint8_t num;
-            do {
-                num = (uint8_t)(((esp_random() % 9) + 1) * 10);
-            } while (num == prevNum);
-            pkt.numbers[i] = num;
-            prevNum = num;
         }
     }
 
@@ -132,11 +126,7 @@ static void sendConfigSession(uint8_t seqLen, bool fixedPattern) {
         Serial.printf("%s%s", colorName[pkt.colors[i]],
                       (i + 1 < pkt.seqLen) ? " -> " : "\n");
     }
-    Serial.print("[MOCK-B] Answer Numbers: ");
-    for (uint8_t i = 0; i < pkt.seqLen; i++) {
-        Serial.printf("%u%s", (unsigned)pkt.numbers[i],
-                      (i + 1 < pkt.seqLen) ? ", " : "\n");
-    }
+    Serial.printf("[MOCK-B] Secret: %u\n", unsigned(pkt.secret));
 
     nodeAOnCommand(&pkt);
 }

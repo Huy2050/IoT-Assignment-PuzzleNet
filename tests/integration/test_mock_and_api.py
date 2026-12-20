@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 
 from gateway.bridge.mock_gateway import MockGatewayEngine, create_mock_gateway_app
 from gateway.bridge.protocol import build_coreiot_telemetry
-from gateway.bridge.rpc_handler import RPCHandler
 from gateway.db.sqlite_store import SQLiteStore
 from gateway.web.app import STATIC_DIR, create_web_app
 from gateway.web.event_detector import EventDetector
@@ -99,7 +98,7 @@ def test_secret_numbers_never_leaked_anywhere(tmp_path: Path):
     # Start a session so internal _secret_numbers is populated
     r = client.post("/api/command", json={"source": "LOCAL_T10", "method": "START", "params": {"difficulty": 4}})
     assert r.json()["ok"] is True
-    assert len(engine._secret_numbers) == 4
+    assert len(engine._secret_colors) == 4 and engine._secret in range(10, 100, 10)
 
     # Try injecting an event that illegally contains `numbers` and `access_token`
     engine.ingest_raw_event(
@@ -237,3 +236,23 @@ def test_web_ui_has_zero_external_cdn_links():
         assert not re.search(r'(src|href)\s*=\s*["\']https?://', html, re.IGNORECASE), (
             f"{filename} must not depend on external HTTP/HTTPS CDN resources"
         )
+
+def test_three_round_demo_through_operator_api(tmp_path):
+    store, _, _, client = _make_mock_env(tmp_path)
+    for difficulty in (3, 6):
+        win = client.post("/api/mock/scenario", json={"scenario": f"win_n{difficulty}"}).json()
+        events = store.query_events(session_id=win["session_id"], order_asc=True)
+        transitions = [build_coreiot_telemetry(row) for row in events
+                       if row["event_type"] in {"A_SOLVED", "B_STEP_OK"}]
+        assert [(v["event_type"], v["round"], v["seq_len"], v["step_a"], v["step_b"])
+                for v in transitions] == [
+            (kind, r, difficulty + r - 1, difficulty + r - 1, completed)
+            for r in (1, 2, 3) for kind, completed in (("A_SOLVED", r - 1), ("B_STEP_OK", r))
+        ]
+        assert client.get("/api/status").json()["state"] == "DONE"
+        assert len([e for e in events if e["event_type"] == "SESSION_COMPLETED"]) == 1
+
+    client.post("/api/mock/scenario", json={"scenario": "wrong_3"}).raise_for_status()
+    status = client.get("/api/status").json()
+    assert (status["state"], status["round"], status["wrong_a"], status["wrong_b"],
+            status["retries_left"]) == ("FAIL", 2, 2, 1, 0)

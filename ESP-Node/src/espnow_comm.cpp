@@ -1,4 +1,5 @@
 #include "espnow_comm.h"
+#include <atomic>
 
 // ============================================================================
 // Cấu trúc nội bộ
@@ -33,6 +34,7 @@ static EspNowCmdCallback s_cmdCallback = NULL;
 static EspNowConnCallback s_connCallback = NULL;
 
 static NodeAState s_nodeState = NODE_A_IDLE;
+static std::atomic<uint8_t> s_round{0};
 static char s_sessionId[ESPNOW_MAX_SESSION_ID_LEN] = "NONE";
 static uint32_t s_txSeq = 0;
 
@@ -52,7 +54,6 @@ static DedupEntry s_dedupCache[ESPNOW_DEDUP_CACHE_SIZE];
 static uint8_t s_dedupWriteIdx = 0;
 
 // Thống kê đo đạc
-static EspNowStats s_stats = {0};
 
 // ============================================================================
 // Hàm nội bộ tiện ích
@@ -146,6 +147,7 @@ static bool enqueueTxPacket(EspNowMsgType type, bool requireAck, uint8_t step, u
     item.pkt.tMs       = millis();
     item.pkt.step      = step;
     item.pkt.attempts  = attempts;
+    item.pkt.round = s_round;
 
     if (s_stateMutex && xSemaphoreTake(s_stateMutex, pdMS_TO_TICKS(50)) == pdTRUE) {
         strncpy(item.pkt.sessionId, s_sessionId, ESPNOW_MAX_SESSION_ID_LEN - 1);
@@ -203,7 +205,6 @@ static void handleIncomingPacket(const RxQueueItem *item) {
         return;
     }
 
-    s_stats.rxTotal++;
     s_lastPeerRxMs = millis();
     updatePeerConnection(true);
 
@@ -229,8 +230,6 @@ static void handleIncomingPacket(const RxQueueItem *item) {
     if (pkt->type == MSG_ACK) {
         if (s_waitingAck && pkt->ackSeq == s_pendingTx.pkt.seq) {
             uint32_t rtt = millis() - s_pendingSentMs;
-            s_stats.txAcked++;
-            s_stats.lastRttMs = rtt;
             s_waitingAck = false;
 
             Serial.printf("[ESP-NOW] RX ACK for seq=%lu status=%u rtt=%lu ms\n",
@@ -243,7 +242,6 @@ static void handleIncomingPacket(const RxQueueItem *item) {
 
     // 3. Kiểm tra chống trùng (idempotent: nếu trùng vẫn trả ACK nhưng không thực thi lại)
     if (isDuplicatePacket(pkt->sessionId, pkt->seq)) {
-        s_stats.rxDuplicates++;
         Serial.printf("[ESP-NOW] RX DUPLICATE event=%s type=%s session=%s\n",
                       eventId, espNowMsgTypeToStr(pkt->type), pkt->sessionId);
         sendAckForPacket(pkt, ACK_ERR_DUPLICATE);
@@ -372,7 +370,6 @@ void espNowTask(void *pvParameters) {
             if ((now - s_pendingSentMs) >= ESPNOW_ACK_TIMEOUT_MS) {
                 if (s_pendingRetryCount < ESPNOW_MAX_RETRY) {
                     s_pendingRetryCount++;
-                    s_stats.txRetries++;
                     s_pendingSentMs = now;
                     sendRawPacket(&s_pendingTx.pkt);
 
@@ -382,7 +379,6 @@ void espNowTask(void *pvParameters) {
                                   espNowMsgTypeToStr(s_pendingTx.pkt.type),
                                   (unsigned long)s_pendingTx.pkt.seq);
                 } else {
-                    s_stats.txFailed++;
                     s_waitingAck = false;
                     Serial.printf("[ESP-NOW] TX FAILED after %u retries type=%s seq=%lu\n",
                                   (unsigned)ESPNOW_MAX_RETRY,
@@ -399,14 +395,12 @@ void espNowTask(void *pvParameters) {
 
             bool ok = sendRawPacket(&txItem.pkt);
             if (txItem.requireAck) {
-                s_stats.txTotal++;
                 if (ok) {
                     s_pendingTx = txItem;
                     s_pendingSentMs = now;
                     s_pendingRetryCount = 0;
                     s_waitingAck = true;
                 } else {
-                    s_stats.txFailed++;
                 }
             }
 
@@ -481,6 +475,8 @@ bool espNowSendHello(void) {
     return enqueueTxPacket(MSG_HELLO, true, 0, 0);
 }
 
+void espNowSetRound(uint8_t round) { s_round = round; }
+
 bool espNowSendInputOk(uint8_t step, uint8_t attempts) {
     return enqueueTxPacket(MSG_A_INPUT_OK, true, step, attempts);
 }
@@ -496,20 +492,6 @@ bool espNowSendSolved(uint8_t attempts) {
 bool espNowSendHeartbeat(void) {
     // Bật requireAck = true để Node B luôn trả ACK giữ trạng thái ONLINE đều đặn
     return enqueueTxPacket(MSG_HEARTBEAT, true, 0, 0);
-}
-
-bool espNowIsPeerConnected(void) {
-    return s_peerConnected;
-}
-
-void espNowGetStats(EspNowStats *outStats) {
-    if (outStats != NULL) {
-        *outStats = s_stats;
-    }
-}
-
-void espNowResetStats(void) {
-    memset(&s_stats, 0, sizeof(s_stats));
 }
 
 void espNowPrintMac(void) {

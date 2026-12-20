@@ -21,6 +21,7 @@ from typing import Any
 import requests
 
 from gateway.bridge.protocol import normalize_rpc_request, sanitize_payload
+from gateway.core.live_store import tv3_state
 from gateway.db.sqlite_store import SQLiteStore
 from gateway.web.event_detector import EventDetector
 
@@ -57,6 +58,8 @@ class RPCHandler:
             resp = requests.get(url, timeout=min(2.0, self.rpc_timeout_s))
             if resp.status_code == 200:
                 data = sanitize_payload(resp.json())
+                if not self.mock_mode and "state" in data:
+                    data["state"] = tv3_state(data["state"])
                 data.setdefault("gateway_reachable", True)
                 data["mock_mode"] = self.mock_mode
                 return data

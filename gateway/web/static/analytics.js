@@ -107,13 +107,14 @@
     const keys = [
       "state",
       "difficulty",
+      "round",
+      "seq_len",
+      "retries_left",
       "step_a",
       "step_b",
       "wrong_attempts",
       "node_a_online",
       "reason",
-      "duration_a_s",
-      "duration_b_s",
       "rpc_latency_ms",
       "error",
       "action",
@@ -146,8 +147,6 @@
     $("kpiDetected").textContent = String(summary.detected_events || 0);
     $("kpiWinLoss").textContent = `${summary.total_wins || 0} / ${summary.total_losses || 0}`;
     $("kpiWinRate").textContent = `Tỷ lệ thắng: ${summary.win_rate_pct || 0}% (${summary.total_sessions || 0} phiên)`;
-    $("kpiAvgA").textContent = `${Number(summary.avg_duration_a_s || 0).toFixed(1)} s`;
-    $("kpiAvgB").textContent = `${Number(summary.avg_duration_b_s || 0).toFixed(1)} s`;
     $("kpiDupDb").textContent = String(summary.duplicate_rows_in_db || 0);
     const rpcStats = summary.rpc_latency_stats || {};
     $("kpiRpcAvg").textContent =
@@ -185,20 +184,6 @@
       { emptyText: "Chưa có phiên hoàn thành/thất bại" }
     );
 
-    // Chart 3: Avg Duration A vs B + recent sessions
-    const recent = summary.recent_session_durations || [];
-    const durCats = ["Trung bình", ...recent.slice(-5).map((r) => r.session_id)];
-    const durA = [Number(summary.avg_duration_a_s || 0), ...recent.slice(-5).map((r) => Number(r.duration_a_s || 0))];
-    const durB = [Number(summary.avg_duration_b_s || 0), ...recent.slice(-5).map((r) => Number(r.duration_b_s || 0))];
-    window.PuzzleCharts.drawGroupedBarChart(
-      $("chartDuration"),
-      durCats,
-      [
-        { name: "Hộp A (s)", color: "#06b6d4", values: durA },
-        { name: "Hộp B (s)", color: "#10b981", values: durB },
-      ],
-      { unit: "s", emptyText: "Chưa có dữ liệu thời gian A/B" }
-    );
   }
 
   function renderEventsTable(events) {
@@ -225,7 +210,7 @@
             <td class="mono">${escapeHtml(ev.src)}</td>
             <td>
               <span class="pill ${eventBadgeClass(ev.event_type)}">${escapeHtml(ev.event_type)}</span>
-              ${isDet ? '<span class="pill pill-purple" style="margin-left:4px;">N06</span>' : ""}
+              ${isDet ? '<span class="pill pill-purple" style="margin-left:4px;">Phát hiện tự động</span>' : ""}
             </td>
             <td>${syncBadge}</td>
             <td class="json-summary">${escapeHtml(summarizePayload(ev))}</td>

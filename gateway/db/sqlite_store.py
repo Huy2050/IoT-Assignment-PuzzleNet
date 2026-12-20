@@ -26,9 +26,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     wrong_b INTEGER DEFAULT 0,
     reset_count INTEGER DEFAULT 0,
     started_at_utc TEXT NOT NULL,
-    ended_at_utc TEXT,
-    duration_a_ms INTEGER,
-    duration_b_ms INTEGER
+    ended_at_utc TEXT
 );
 
 CREATE TABLE IF NOT EXISTS events (
@@ -71,7 +69,6 @@ class SQLiteStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self.duplicate_events_blocked = 0
-        self.total_event_ingest_attempts = 0
         self.init_db()
 
     def _connect(self) -> sqlite3.Connection:
@@ -101,8 +98,6 @@ class SQLiteStore:
         reset_count: int = 0,
         started_at_utc: str | None = None,
         ended_at_utc: str | None = None,
-        duration_a_ms: int | None = None,
-        duration_b_ms: int | None = None,
     ) -> None:
         now_utc = started_at_utc or utc_now_iso()
         with self._lock:
@@ -112,19 +107,16 @@ class SQLiteStore:
                         """
                         INSERT INTO sessions (
                         session_id, difficulty, status, wrong_a, wrong_b,
-                        reset_count, started_at_utc, ended_at_utc,
-                        duration_a_ms, duration_b_ms
+                        reset_count, started_at_utc, ended_at_utc
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(session_id) DO UPDATE SET
                         difficulty = excluded.difficulty,
                         status = excluded.status,
                         wrong_a = excluded.wrong_a,
                         wrong_b = excluded.wrong_b,
                         reset_count = excluded.reset_count,
-                        ended_at_utc = COALESCE(excluded.ended_at_utc, sessions.ended_at_utc),
-                        duration_a_ms = COALESCE(excluded.duration_a_ms, sessions.duration_a_ms),
-                        duration_b_ms = COALESCE(excluded.duration_b_ms, sessions.duration_b_ms)
+                        ended_at_utc = COALESCE(excluded.ended_at_utc, sessions.ended_at_utc)
                     """,
                     (
                         session_id,
@@ -135,8 +127,6 @@ class SQLiteStore:
                         int(reset_count),
                         now_utc,
                         ended_at_utc,
-                        duration_a_ms,
-                        duration_b_ms,
                     ),
                 )
 
@@ -145,7 +135,7 @@ class SQLiteStore:
             row = conn.execute(
                 "SELECT * FROM sessions WHERE session_id = ?", (session_id,)
             ).fetchone()
-            return dict(row) if row else None
+            return sanitize_payload(dict(row)) if row else None
 
     def list_sessions(self, limit: int = 50) -> list[dict[str, Any]]:
         with closing(self._connect()) as conn:
@@ -153,7 +143,7 @@ class SQLiteStore:
                 "SELECT * FROM sessions ORDER BY started_at_utc DESC LIMIT ?",
                 (int(limit),),
             ).fetchall()
-            return [dict(r) for r in rows]
+            return [sanitize_payload(dict(r)) for r in rows]
 
     # ------------------------------------------------------------------
     # Events (with UNIQUE(event_id) deduplication & CoreIOT sync flag)
@@ -179,7 +169,6 @@ class SQLiteStore:
         ts_utc = received_at_utc or utc_now_iso()
 
         with self._lock:
-            self.total_event_ingest_attempts += 1
             with closing(self._connect()) as conn:
                 with conn:
                     cur = conn.execute(
@@ -261,10 +250,14 @@ class SQLiteStore:
         limit: int = 100,
         offset: int = 0,
         order_asc: bool = False,
+        after_id: int | None = None,
     ) -> list[dict[str, Any]]:
         clauses: list[str] = []
         params: list[Any] = []
 
+        if after_id is not None:
+            clauses.append("id > ?")
+            params.append(after_id)
         if event_type:
             clauses.append("event_type = ?")
             params.append(event_type)
@@ -319,6 +312,7 @@ class SQLiteStore:
             item["payload"] = sanitize_payload(json.loads(item["payload_json"]))
         except (ValueError, TypeError):
             item["payload"] = {}
+        item["payload_json"] = json.dumps(item["payload"], ensure_ascii=False)
         return item
 
     # ------------------------------------------------------------------
@@ -489,9 +483,6 @@ class SQLiteStore:
             win_loss_by_difficulty: dict[str, dict[str, int]] = {
                 str(n): {"win": 0, "loss": 0, "other": 0} for n in range(3, 7)
             }
-            dur_a_list: list[float] = []
-            dur_b_list: list[float] = []
-            recent_session_durations: list[dict[str, Any]] = []
             total_wins = 0
             total_losses = 0
 
@@ -509,29 +500,6 @@ class SQLiteStore:
                     total_losses += 1
                 else:
                     win_loss_by_difficulty[diff_key]["other"] += 1
-
-                da_s = round(r["duration_a_ms"] / 1000.0, 2) if r["duration_a_ms"] is not None else None
-                db_s = round(r["duration_b_ms"] / 1000.0, 2) if r["duration_b_ms"] is not None else None
-                if da_s is not None:
-                    dur_a_list.append(da_s)
-                if db_s is not None:
-                    dur_b_list.append(db_s)
-
-                if len(recent_session_durations) < 12 and (da_s is not None or db_s is not None):
-                    recent_session_durations.append(
-                        {
-                            "session_id": r["session_id"],
-                            "difficulty": r["difficulty"],
-                            "status": st,
-                            "duration_a_s": da_s or 0.0,
-                            "duration_b_s": db_s or 0.0,
-                        }
-                    )
-
-            recent_session_durations.reverse()
-
-            avg_duration_a_s = round(sum(dur_a_list) / len(dur_a_list), 2) if dur_a_list else 0.0
-            avg_duration_b_s = round(sum(dur_b_list) / len(dur_b_list), 2) if dur_b_list else 0.0
 
             # 3. RPC latency stats
             lat_rows = conn.execute(
@@ -564,9 +532,6 @@ class SQLiteStore:
             "duplicate_events_blocked": self.duplicate_events_blocked,
             "events_by_type": events_by_type,
             "win_loss_by_difficulty": win_loss_by_difficulty,
-            "avg_duration_a_s": avg_duration_a_s,
-            "avg_duration_b_s": avg_duration_b_s,
-            "recent_session_durations": recent_session_durations,
             "rpc_latency_stats": rpc_stats,
             "available_event_types": self.get_distinct_event_types(),
             "available_sessions": self.get_distinct_sessions(),

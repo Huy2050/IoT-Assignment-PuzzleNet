@@ -1,6 +1,12 @@
 # PuzzleNet Protocol v1 & SQLite Schema Contract
 
-> Áp dụng thống nhất cho TV1 (Hộp A), TV2 (Hộp B & Gateway Core), và TV3 (MQTT/RPC Adapter, T10, N06, CoreIOT). Mọi thay đổi phá vỡ cấu trúc phải tăng `"v": 2` và báo cả nhóm.
+> Đặc tả giao tiếp hộp A, hộp B, Gateway Core và bộ MQTT/RPC. Thay đổi không tương thích với JSON v1 cần tăng phiên bản giao thức. Hướng dẫn lắp đặt và vận hành chung nằm trong [README](../README.md).
+
+### Phiên chơi ba lượt
+
+ESP-NOW giữa hai hộp dùng gói nhị phân v3. Serial B → PC vẫn dùng JSON Lines v1. B giữ nguyên `session_id` trong cả ba lượt. `difficulty` là N ban đầu (3–6), `round` là lượt 1–3 (0 khi IDLE), `seq_len` là N + round − 1 trong lượt đang chơi. `step_a` đếm màu đúng của lượt hiện tại; `step_b` đếm số lượt đã được B xác nhận (0–3). `retries_left = 3 - wrong_a - wrong_b` dùng chung cho cả phiên. Bản ghi từ firmware cũ có thể thiếu các trường mới.
+
+API lõi LIVE ở cổng 8000 trả trạng thái Serial gốc tại `/api/status`. Bảng T10 ở cổng 8080 và sự kiện trong SQLite dùng tên TV3: A_INPUT → AINPUT, B_ACTIVE → BACTIVE, COMPLETED → DONE, FAILED → FAIL. Ví dụ bên dưới thể hiện dữ liệu sau khi chuẩn hóa.
 
 ## 1. JSON Sự kiện (B → PC Gateway → SQLite / N06 / CoreIOT)
 ```json
@@ -15,6 +21,9 @@
   "data": {
     "state": "BACTIVE",
     "difficulty": 4,
+    "round": 1,
+    "seq_len": 4,
+    "retries_left": 2,
     "step_a": 4,
     "step_b": 0,
     "wrong_a": 1,
@@ -39,6 +48,9 @@ Trả trạng thái tức thời của thiết bị và phiên chơi (không ch�
   "session_id": "S001",
   "state": "AINPUT",
   "difficulty": 4,
+  "round": 1,
+  "seq_len": 4,
+  "retries_left": 2,
   "step_a": 2,
   "step_b": 0,
   "wrong_a": 1,

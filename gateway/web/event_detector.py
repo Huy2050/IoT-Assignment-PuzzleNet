@@ -21,6 +21,7 @@ class EventDetector:
 
     def __init__(self, store: SQLiteStore) -> None:
         self.store = store
+        self._scan_id = 0
         self._last_node_a_online: bool | None = None
 
     def process_raw_event(
@@ -63,8 +64,8 @@ class EventDetector:
         )
         state = str(data.get("state") or "").upper()
         difficulty = data.get("difficulty")
-        duration_a_s = self._extract_duration_s(data, "duration_a_s", "duration_a_ms")
-        duration_b_s = self._extract_duration_s(data, "duration_b_s", "duration_b_ms")
+
+        progress = {key: data[key] for key in ("round", "seq_len", "retries_left", "step_a", "step_b") if key in data}
 
         # 1. WRONG_STREAK_WARNING: >= 2 wrong attempts in the same session (early warning before 3-wrong fail)
         if wrong_attempts >= 2 and session_id != "SYS" and event_type in {
@@ -76,13 +77,14 @@ class EventDetector:
             if not self.store.has_event_for_session(session_id, "WRONG_STREAK_WARNING"):
                 det_id = f"DET-{session_id}-{seq_token}-WS"
                 det_data = {
+                    **progress,
                     "state": state or "AINPUT",
                     "difficulty": difficulty,
                     "wrong_a": wrong_a,
                     "wrong_b": wrong_b,
                     "wrong_attempts": wrong_attempts,
                     "trigger_event_id": raw_event.get("event_id"),
-                    "message": f"Canh bao sai lien tiep ({wrong_attempts} lan) tai phien {session_id}",
+                    "message": f"Canh bao tong so lan sai ({wrong_attempts} lan) tai phien {session_id}",
                 }
                 ev = self._record_detected(
                     det_id=det_id,
@@ -101,17 +103,14 @@ class EventDetector:
             if not self.store.has_event_for_session(session_id, "SESSION_COMPLETED"):
                 det_id = f"DET-{session_id}-{seq_token}-DONE"
                 det_data = {
+                    **progress,
                     "state": "DONE",
                     "difficulty": difficulty,
-                    "step_a": data.get("step_a"),
-                    "step_b": data.get("step_b"),
                     "wrong_a": wrong_a,
                     "wrong_b": wrong_b,
                     "wrong_attempts": wrong_attempts,
-                    "duration_a_s": duration_a_s,
-                    "duration_b_s": duration_b_s,
                     "trigger_event_id": raw_event.get("event_id"),
-                    "message": f"Phien {session_id} hoan thanh (N={difficulty}, A={duration_a_s}s, B={duration_b_s}s)",
+                    "message": f"Phien {session_id} hoan thanh (N={difficulty})",
                 }
                 ev = self._record_detected(
                     det_id=det_id,
@@ -138,16 +137,13 @@ class EventDetector:
                         reason = "SESSION_FAIL"
                 det_id = f"DET-{session_id}-{seq_token}-FAIL"
                 det_data = {
+                    **progress,
                     "state": "FAIL",
                     "reason": reason,
                     "difficulty": difficulty,
-                    "step_a": data.get("step_a"),
-                    "step_b": data.get("step_b"),
                     "wrong_a": wrong_a,
                     "wrong_b": wrong_b,
                     "wrong_attempts": wrong_attempts,
-                    "duration_a_s": duration_a_s,
-                    "duration_b_s": duration_b_s,
                     "trigger_event_id": raw_event.get("event_id"),
                     "message": f"Phien {session_id} that bai ({reason}, tong sai={wrong_attempts})",
                 }
@@ -261,7 +257,7 @@ class EventDetector:
         Idempotent catch-up scan over stored raw events (useful when TV2 Gateway Core
         writes directly into shared SQLite or after service restart).
         """
-        rows = self.store.query_events(limit=limit, order_asc=True)
+        rows = self.store.query_events(limit=limit, order_asc=True, after_id=self._scan_id)
         newly_detected: list[dict[str, Any]] = []
         for row in rows:
             payload = row.get("payload") or {}
@@ -278,6 +274,7 @@ class EventDetector:
             newly_detected.extend(
                 self.process_raw_event(raw, received_at_utc=row.get("received_at_utc"))
             )
+            self._scan_id = row["id"]
         return newly_detected
 
     def _record_detected(
@@ -325,12 +322,4 @@ class EventDetector:
                 "received_at_utc": received_at_utc,
                 "data": clean_data,
             }
-        return None
-
-    @staticmethod
-    def _extract_duration_s(data: dict[str, Any], sec_key: str, ms_key: str) -> float | None:
-        if data.get(sec_key) is not None:
-            return round(float(data[sec_key]), 2)
-        if data.get(ms_key) is not None:
-            return round(float(data[ms_key]) / 1000.0, 2)
         return None

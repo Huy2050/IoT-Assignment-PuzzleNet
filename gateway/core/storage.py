@@ -96,13 +96,15 @@ class Storage:
                     if state:
                         sid = msg['session_id']
                         conn.execute('''
-                        INSERT INTO sessions(session_id,state,started_at_utc,finished_at_utc,last_event_at_utc)
-                        VALUES (?,?,?,?,?)
+                        INSERT INTO sessions(session_id,difficulty,state,started_at_utc,finished_at_utc,last_event_at_utc)
+                        VALUES (?,?,?,?,?,?)
                         ON CONFLICT(session_id) DO UPDATE SET
-                            state=excluded.state,
+                            difficulty=COALESCE(sessions.difficulty,excluded.difficulty),
+                            state=CASE WHEN excluded.state='IDLE' AND sessions.state IN ('COMPLETED','FAILED')
+                                       THEN sessions.state ELSE excluded.state END,
                             finished_at_utc=COALESCE(excluded.finished_at_utc,sessions.finished_at_utc),
                             last_event_at_utc=excluded.last_event_at_utc
-                        ''', (sid, state, timestamp if state == 'SHOWING' else None,
+                        ''', (sid, data.get('difficulty'), state, timestamp if state == 'SHOWING' else None,
                               timestamp if state in ('COMPLETED', 'FAILED') else None, timestamp))
         return inserted
 

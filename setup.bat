@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   PUZZLENET TV3 GATEWAY - SETUP MOI TRUONG (WINDOWS)
+echo   PUZZLENET GATEWAY - SETUP MOI TRUONG (WINDOWS)
 echo ============================================================
 
 where python >nul 2>&1
@@ -47,7 +47,7 @@ if not exist ".env" (
 echo.
 echo [XONG] Cai dat thanh cong!
 echo Buoc tiep theo:
-echo   1. Mo file .env dien COREIOT_HOST va COREIOT_ACCESS_TOKEN.
-echo   2. Chay start.bat.
+echo   1. Mo file .env dien cong COM cua Hop B va cau hinh CoreIOT.
+echo   2. Xem README.md: LIVE can chay Gateway Core truoc, sau do start.bat.
 echo ============================================================
 pause

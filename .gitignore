@@ -32,7 +32,7 @@ env/
 *.key
 *.pem
 
-# Local SQLite database runtime files (TV3 Gateway)
+# Local SQLite database runtime files
 gateway/db/*.db
 gateway/db/*.db-shm
 gateway/db/*.db-wal
@@ -72,3 +72,8 @@ dependencies.lock
 *.log
 *.tmp
 *.bak
+
+# SQLite runtime sidecars and open Word document locks
+*.sqlite3-shm
+*.sqlite3-wal
+~$*.docx

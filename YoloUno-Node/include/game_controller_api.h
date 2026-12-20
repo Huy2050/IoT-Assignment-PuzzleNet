@@ -12,6 +12,9 @@ struct GameStatusSnapshot {
   const char *state;
   uint8_t difficulty;
   uint8_t configuredDifficulty;
+  uint8_t round;
+  uint8_t seqLen;
+  uint8_t retriesLeft;
   uint8_t stepA;
   uint8_t stepB;
   uint8_t wrongA;

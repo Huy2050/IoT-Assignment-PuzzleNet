@@ -208,7 +208,7 @@ def test_tc10_telemetry_rulechain_conditions_and_missing_node_a_safety(tmp_path:
 
     # Condition 1: wrong_attempts >= 3
     engine.run_scenario("wrong_3")
-    wrong_rows = store.query_events(event_type="A_WRONG")
+    wrong_rows = store.query_events(event_type="FAIL")
     telem_wrong = build_coreiot_telemetry(wrong_rows[0])
     assert telem_wrong["wrong_attempts"] >= 3
     assert telem_wrong["state"] == "FAIL"
@@ -358,8 +358,6 @@ def test_tc13_n06_analytics_filters_and_persistence_across_restart(tmp_path: Pat
     assert sum_after["total_events"] == total_before
     assert sum_after["total_wins"] == 1
     assert sum_after["total_losses"] == 1
-    assert sum_after["avg_duration_a_s"] > 0
-    assert sum_after["avg_duration_b_s"] > 0
 
     # Verify filtering by session_id and event_type
     ev_win = c2.get(f"/api/analytics/events?session_id={s_win}&event_type=SESSION_COMPLETED").json()

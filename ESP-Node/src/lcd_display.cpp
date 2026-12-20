@@ -40,10 +40,6 @@ void initLcd(void) {
     lcdShowLines("ESP32-S3 Ready", "Press a button");
 }
 
-void lcdClear(void) {
-    lcd.clear();
-}
-
 void lcdShowLines(const char *line0, const char *line1) {
     printPaddedRow(0, line0);
     printPaddedRow(1, line1);

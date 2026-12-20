@@ -23,13 +23,6 @@ from gateway.web.app import create_web_app
 from gateway.web.event_detector import EventDetector
 
 
-class _BackgroundUvicornServer(uvicorn.Server):
-    """Uvicorn server variant safe to run inside a background thread."""
-
-    def install_signal_handlers(self) -> None:
-        return
-
-
 def _parse_host_port(url: str, default_host: str = "127.0.0.1", default_port: int = 8000) -> tuple[str, int]:
     parsed = urlparse(url)
     host = parsed.hostname or default_host
@@ -74,7 +67,7 @@ def main() -> None:
             port=mock_port,
             log_level="warning",
         )
-        mock_server = _BackgroundUvicornServer(mock_config)
+        mock_server = uvicorn.Server(mock_config)
         mock_thread = threading.Thread(target=mock_server.run, name="mock-gateway-http", daemon=True)
         mock_thread.start()
         # Give Mock Gateway HTTP server a brief moment to bind

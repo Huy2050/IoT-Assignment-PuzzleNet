@@ -17,11 +17,12 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 
-#define ESPNOW_PROTOCOL_VERSION     2
+#define ESPNOW_PROTOCOL_VERSION     3
 #define ESPNOW_NODE_ID_A            'A'
 #define ESPNOW_NODE_ID_B            'B'
 #define ESPNOW_MAX_SESSION_ID_LEN   24
-#define ESPNOW_MAX_SEQ_LEN          6
+#define ESPNOW_MAX_SEQ_LEN          8
+#define GAME_ROUNDS 3
 #define ESPNOW_CHANNEL              1
 
 // Thay bằng địa chỉ MAC thật của Node A (xem trên Serial Monitor khi Node A boot)
@@ -37,6 +38,7 @@ typedef enum : uint8_t {
     MSG_PAUSE           = 13,
     MSG_RESUME          = 14,
     MSG_RESET           = 15,
+    MSG_SESSION_END     = 16,
     MSG_A_INPUT_OK      = 20,
     MSG_A_WRONG         = 21,
     MSG_A_SOLVED        = 22,
@@ -55,12 +57,13 @@ typedef struct __attribute__((packed)) {
     uint32_t tMs;
     uint8_t  seqLen;
     uint8_t  colors[ESPNOW_MAX_SEQ_LEN];
-    uint8_t  numbers[ESPNOW_MAX_SEQ_LEN];
+    uint8_t  secret;
+    uint8_t  round;
     uint8_t  step;
     uint8_t  attempts;
 } EspNowPacket;
 
-static_assert(sizeof(EspNowPacket) == 56, "EspNowPacket phai co kich thuoc 56 byte theo Protocol v2!");
+static_assert(sizeof(EspNowPacket) == 54, "EspNowPacket phai co kich thuoc 54 byte theo Protocol v3!");
 
 static uint32_t s_seqB = 0;
 static uint32_t s_sessionCounter = 0;
@@ -129,13 +132,10 @@ static void sendConfig(uint8_t n) {
     pkt.seqLen  = n;
     strncpy(pkt.sessionId, s_curSession, ESPNOW_MAX_SESSION_ID_LEN - 1);
 
-    uint8_t prev = 0;
+    pkt.round = 1;
+    pkt.secret = ((esp_random() % 9) + 1) * 10;
     for (uint8_t i = 0; i < n; i++) {
         pkt.colors[i] = esp_random() % 4;
-        uint8_t num;
-        do { num = ((esp_random() % 9) + 1) * 10; } while (num == prev);
-        pkt.numbers[i] = num;
-        prev = num;
     }
 
     esp_now_send(NODE_A_MAC, (const uint8_t *)&pkt, sizeof(pkt));

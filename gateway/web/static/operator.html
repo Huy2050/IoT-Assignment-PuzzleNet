@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PuzzleNet — T10 Local Operator Panel</title>
+  <title>PuzzleNet — Điều khiển trò chơi</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -12,13 +12,13 @@
       <span class="brand-dot"></span>
       <div>
         <h1>PuzzleNet PC Gateway</h1>
-        <div class="brand-sub">T10 Local Operator Panel • Điều khiển &amp; Giám sát Thời gian thực</div>
+        <div class="brand-sub">Điều khiển và giám sát trò chơi</div>
       </div>
     </div>
 
     <nav class="nav-links">
-      <a class="nav-link active" href="/">T10 Operator Panel</a>
-      <a class="nav-link" href="/analytics">N06 Event Analytics</a>
+      <a class="nav-link active" href="/">Điều khiển trò chơi</a>
+      <a class="nav-link" href="/analytics">Lịch sử và thống kê</a>
     </nav>
 
     <span id="modeBadge" class="mode-badge mock">ĐANG TẢI...</span>
@@ -69,7 +69,7 @@
           <div class="conn-left">
             <span id="ledMqtt" class="led off"></span>
             <div>
-              <div class="conn-label">MQTT ↔ CoreIOT (T08 Bridge)</div>
+              <div class="conn-label">Kết nối CoreIOT</div>
               <div id="metaMqtt" class="conn-meta">Pending queue: 0</div>
             </div>
           </div>
@@ -88,13 +88,13 @@
         <div class="card-header">
           <div>
             <h2 class="card-title">2. Bảng Điều khiển Trò chơi (Control Deck)</h2>
-            <div class="card-subtitle">Gửi POST /api/command với source="LOCAL_T10" • Có khóa trạng thái hợp lệ</div>
+            <div class="card-subtitle">Chọn độ khó và điều khiển phiên chơi</div>
           </div>
           <span id="statePill" class="pill pill-blue">IDLE</span>
         </div>
 
         <div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Chọn độ khó N (3 → 6 màu &amp; số bí mật):</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Chọn số màu ban đầu (N từ 3 đến 6):</div>
           <div class="diff-group" id="diffGroup">
             <button class="btn diff-btn" data-diff="3">N = 3</button>
             <button class="btn diff-btn" data-diff="4">N = 4</button>
@@ -104,13 +104,13 @@
         </div>
 
         <div class="control-buttons">
-          <button id="btnStart" class="btn btn-lg btn-green">START</button>
-          <button id="btnPause" class="btn btn-lg btn-amber">PAUSE</button>
-          <button id="btnResume" class="btn btn-lg btn-blue">RESUME</button>
-          <button id="btnReset" class="btn btn-lg btn-red">RESET</button>
+          <button id="btnStart" class="btn btn-lg btn-green">Bắt đầu</button>
+          <button id="btnPause" class="btn btn-lg btn-amber">Tạm dừng</button>
+          <button id="btnResume" class="btn btn-lg btn-blue">Tiếp tục</button>
+          <button id="btnReset" class="btn btn-lg btn-red">Đặt lại</button>
         </div>
 
-        <div id="cmdFeedback" class="feedback-box">Sẵn sàng nhận lệnh điều khiển cục bộ (LOCAL_T10)...</div>
+        <div id="cmdFeedback" class="feedback-box">Sẵn sàng điều khiển trò chơi.</div>
       </div>
 
       <!-- Live Station Monitor -->
@@ -133,7 +133,6 @@
               <div id="barA" class="progress-fill box-a" style="width:0%"></div>
             </div>
             <div class="meta-row"><span>Số lần nhập sai A:</span><strong id="wrongA">0</strong></div>
-            <div class="meta-row"><span>Thời gian Hộp A:</span><strong id="durA">--</strong></div>
           </div>
 
           <div class="station-box">
@@ -145,7 +144,6 @@
               <div id="barB" class="progress-fill box-b" style="width:0%"></div>
             </div>
             <div class="meta-row"><span>Số lần xoay sai B:</span><strong id="wrongB">0</strong></div>
-            <div class="meta-row"><span>Thời gian Hộp B:</span><strong id="durB">--</strong></div>
           </div>
         </div>
 
@@ -165,7 +163,7 @@
         </div>
 
         <div class="security-note">
-          Bảo mật luật chơi: Mảng số bí mật <code>numbers[]</code> tuyệt đối không được truyền trong telemetry và không hiển thị trên T10/T11/N06.
+          Bảo mật luật chơi: Mảng số bí mật <code>numbers[]</code> tuyệt đối không được truyền trong telemetry và chỉ hiển thị trên LCD theo luật chơi.
         </div>
       </div>
     </section>
@@ -175,7 +173,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title">4. Bộ Kích hoạt Kịch bản Demo (CHỈ HIỂN THỊ KHI MOCK_MODE=true)</h2>
-          <div class="card-subtitle">Kích hoạt nhanh các kịch bản test T08 / T10 / T11 / T12 / T13 / N06 không cần phần cứng</div>
+          <div class="card-subtitle">Chọn một kịch bản để diễn tập trên máy tính</div>
         </div>
         <span class="pill pill-amber">MOCK SIMULATOR</span>
       </div>
@@ -183,8 +181,8 @@
       <div class="scenario-grid">
         <button class="btn btn-green" data-scenario="win_n3">Chơi thắng chuẩn N=3</button>
         <button class="btn btn-green" data-scenario="win_n6">Chơi thắng chuẩn N=6</button>
-        <button class="btn btn-red" data-scenario="wrong_3">Nhập sai 3 lần (FAIL / T12)</button>
-        <button class="btn btn-amber" data-scenario="session_timeout">SESSION TIMEOUT (T12)</button>
+        <button class="btn btn-red" data-scenario="wrong_3">Thử phiên thất bại</button>
+        <button class="btn btn-amber" data-scenario="session_timeout">Thử hết thời gian</button>
         <button class="btn btn-red" data-scenario="node_a_offline">Node A mất kết nối (6000ms)</button>
         <button class="btn btn-blue" data-scenario="node_a_recover">Node A kết nối lại (Clear Alarm)</button>
         <button class="btn btn-purple" data-scenario="duplicate_event">Gửi trùng event_id (TC08 Dedup)</button>
@@ -198,7 +196,7 @@
       <div class="card-header">
         <div>
           <h2 class="card-title">5. Nhật ký Lệnh &amp; Lỗi RPC (20 lệnh gần nhất từ SQLite)</h2>
-          <div class="card-subtitle">Hiển thị nguồn (LOCAL_T10 / COREIOT_RPC / WEB_T07), trạng thái ACK/REJECTED/TIMEOUT và độ trễ đo bằng perf_counter</div>
+          <div class="card-subtitle">Theo dõi nơi gửi lệnh, kết quả thực hiện và thời gian phản hồi</div>
         </div>
         <span id="cmdCountPill" class="pill pill-muted">0 lệnh</span>
       </div>
@@ -225,6 +223,6 @@
     </section>
   </main>
 
-  <script src="/static/operator.js"></script>
+  <script src="/static/operator.js?v=20261219-2"></script>
 </body>
 </html>
