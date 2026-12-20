@@ -32,7 +32,8 @@ typedef struct {
     char sessionId[ESPNOW_MAX_SESSION_ID_LEN];
     uint8_t seqLen;
     uint8_t colors[ESPNOW_MAX_SEQ_LEN];
-    uint8_t numbers[ESPNOW_MAX_SEQ_LEN];
+    uint8_t secret;
+    uint8_t round;
 
     // Trạng thái trình diễn chuỗi LED (SHOWING)
     uint8_t showIdx;
@@ -43,12 +44,7 @@ typedef struct {
     // Trạng thái nhập nút màu (INPUT)
     uint8_t inputStep;
     uint8_t wrongCount;
-    uint8_t attempts;
     bool solvedSent;
-
-    // Timer hiển thị số bí mật trên LCD (1.5s non-blocking)
-    bool secretVisible;
-    uint32_t secretTimerMs;
 
     // Timer nháy LED phản hồi khi nhấn nút
     bool feedbackActive;
@@ -98,7 +94,6 @@ static void enterIdle(const char *line0, const char *line1, bool clearConfig) {
     allLedsOff();
     drainButtonFlags();
 
-    s_ctx.secretVisible = false;
     s_ctx.feedbackActive = false;
     s_ctx.wrongBannerActive = false;
     s_ctx.showLedOn = false;
@@ -108,7 +103,6 @@ static void enterIdle(const char *line0, const char *line1, bool clearConfig) {
         s_ctx.seqLen = 0;
         s_ctx.inputStep = 0;
         s_ctx.wrongCount = 0;
-        s_ctx.attempts = 0;
         s_ctx.solvedSent = false;
         syncSessionToTransport("NONE");
     }
@@ -126,7 +120,6 @@ static void enterShowing(void) {
     allLedsOff();
     drainButtonFlags();
 
-    s_ctx.secretVisible = false;
     s_ctx.feedbackActive = false;
     s_ctx.wrongBannerActive = false;
     s_ctx.showIdx = 0;
@@ -137,7 +130,7 @@ static void enterShowing(void) {
     syncStateToTransport(NODE_A_SHOWING);
 
     char line0[LCD_COLS + 1];
-    snprintf(line0, sizeof(line0), "Session: %.7s", s_ctx.sessionId);
+    snprintf(line0, sizeof(line0), "R%u/%u N:%u", unsigned(s_ctx.round), unsigned(GAME_ROUNDS), unsigned(s_ctx.seqLen));
     lcdShowLines(line0, "Watch LEDs...");
 
     Serial.printf("[FSM] -> SHOWING session=%s N=%u\n",
@@ -152,9 +145,7 @@ static void enterInput(void) {
     s_ctx.wrongBannerActive = false;
 
     syncStateToTransport(NODE_A_INPUT);
-    if (!s_ctx.secretVisible) {
-        showInputPromptLcd();
-    }
+    showInputPromptLcd();
 
     Serial.printf("[FSM] -> INPUT step=%u/%u wrong=%u/%u\n",
                   (unsigned)(s_ctx.inputStep + 1),
@@ -170,7 +161,6 @@ static void enterPaused(void) {
     s_ctx.prevState = s_ctx.state;
     allLedsOff();
     s_ctx.feedbackActive = false;
-    s_ctx.secretVisible = false;
     s_ctx.wrongBannerActive = false;
 
     syncStateToTransport(NODE_A_PAUSED);
@@ -181,7 +171,6 @@ static void enterPaused(void) {
 static void enterFailed(void) {
     allLedsOff();
     drainButtonFlags();
-    s_ctx.secretVisible = false;
     s_ctx.feedbackActive = false;
     s_ctx.wrongBannerActive = false;
 
@@ -191,8 +180,8 @@ static void enterFailed(void) {
     snprintf(line0, sizeof(line0), "FAILED (%u/%u)",
              (unsigned)s_ctx.wrongCount, (unsigned)NODE_A_MAX_WRONG);
     lcdShowLines(line0, "Wait RESET");
-    Serial.printf("[FSM] -> FAILED wrong=%u attempts=%u\n",
-                  (unsigned)s_ctx.wrongCount, (unsigned)s_ctx.attempts);
+    Serial.printf("[FSM] -> FAILED wrong=%u\n",
+                  (unsigned)s_ctx.wrongCount);
 }
 
 static void enterSolved(void) {
@@ -200,11 +189,11 @@ static void enterSolved(void) {
     if (!s_ctx.solvedSent) {
         s_ctx.solvedSent = true;
         if (s_transport.sendSolved) {
-            s_transport.sendSolved(s_ctx.attempts);
+            s_transport.sendSolved(s_ctx.wrongCount);
         }
     }
     Serial.printf("[FSM] -> SOLVED session=%s attempts=%u\n",
-                  s_ctx.sessionId, (unsigned)s_ctx.attempts);
+                  s_ctx.sessionId, (unsigned)s_ctx.wrongCount);
 }
 
 // ============================================================================
@@ -217,7 +206,8 @@ static void processCommandPacket(const EspNowPacket *pkt) {
 
     switch (pkt->type) {
         case MSG_CONFIG_SESSION: {
-            if (pkt->seqLen < NODE_A_MIN_SEQ_LEN || pkt->seqLen > NODE_A_MAX_SEQ_LEN) {
+            if (pkt->seqLen < NODE_A_MIN_SEQ_LEN || pkt->seqLen > ESPNOW_MAX_SEQ_LEN ||
+                pkt->round < 1 || pkt->round > GAME_ROUNDS || pkt->attempts >= NODE_A_MAX_WRONG) {
                 Serial.printf("[FSM] Reject CONFIG_SESSION: invalid seqLen=%u\n",
                               (unsigned)pkt->seqLen);
                 return;
@@ -233,10 +223,11 @@ static void processCommandPacket(const EspNowPacket *pkt) {
             s_ctx.hasConfig = true;
             s_ctx.seqLen = pkt->seqLen;
             memcpy(s_ctx.colors, pkt->colors, pkt->seqLen);
-            memcpy(s_ctx.numbers, pkt->numbers, pkt->seqLen);
+            s_ctx.secret = pkt->secret;
+            s_ctx.round = pkt->round;
+            if (s_transport.setRound) s_transport.setRound(pkt->round);
             s_ctx.inputStep = 0;
-            s_ctx.wrongCount = 0;
-            s_ctx.attempts = 0;
+            s_ctx.wrongCount = pkt->attempts;
             s_ctx.solvedSent = false;
 
             if (pkt->sessionId[0] != '\0') {
@@ -287,6 +278,16 @@ static void processCommandPacket(const EspNowPacket *pkt) {
             break;
         }
 
+        case MSG_SESSION_END:
+            if (pkt->round != s_ctx.round) break;
+            if (pkt->attempts >= NODE_A_MAX_WRONG) {
+                s_ctx.wrongCount = pkt->attempts;
+                enterFailed();
+            } else {
+                enterIdle("COMPLETED", "Box B unlocked", true);
+            }
+            break;
+
         case MSG_RESET: {
 #ifdef NODE_A_MOCK_MODE
             enterIdle("MOCK: Pick N", "R=3 B=4 Y=5 G=6", true);
@@ -323,12 +324,18 @@ static void processConnEvent(bool connected) {
 // ============================================================================
 // Cập nhật từng trạng thái theo chu kỳ non-blocking
 // ============================================================================
+static uint32_t roundInterval(uint32_t baseMs) {
+    // Frequency increases by 20% per round.
+    for (uint8_t i = 1; i < s_ctx.round; ++i) baseMs = (baseMs * 5 + 3) / 6;
+    return baseMs;
+}
+
 static void tickShowing(uint32_t now) {
     // Bỏ qua mọi nút bấm trong lúc đang trình diễn LED
     drainButtonFlags();
 
     if (s_ctx.showInitialWait) {
-        if ((now - s_ctx.showTimerMs) >= LED_SHOW_GAP_MS) {
+        if ((now - s_ctx.showTimerMs) >= roundInterval(LED_SHOW_GAP_MS)) {
             s_ctx.showInitialWait = false;
             s_ctx.showLedOn = true;
             s_ctx.showTimerMs = now;
@@ -342,14 +349,14 @@ static void tickShowing(uint32_t now) {
     }
 
     if (s_ctx.showLedOn) {
-        if ((now - s_ctx.showTimerMs) >= LED_SHOW_ON_MS) {
+        if ((now - s_ctx.showTimerMs) >= roundInterval(LED_SHOW_ON_MS)) {
             allLedsOff();
             s_ctx.showLedOn = false;
             s_ctx.showTimerMs = now;
             s_ctx.showIdx++;
         }
     } else {
-        if ((now - s_ctx.showTimerMs) >= LED_SHOW_GAP_MS) {
+        if ((now - s_ctx.showTimerMs) >= roundInterval(LED_SHOW_GAP_MS)) {
             if (s_ctx.showIdx >= s_ctx.seqLen) {
                 enterInput();
             } else {
@@ -385,12 +392,6 @@ static void tickInput(uint32_t now) {
         return;
     }
 
-    // Tự động ẩn số bí mật sau 1.5 giây
-    if (s_ctx.secretVisible && (now - s_ctx.secretTimerMs) >= LCD_SECRET_SHOW_MS) {
-        s_ctx.secretVisible = false;
-        showInputPromptLcd();
-    }
-
     // Đọc 4 nút màu
     for (uint8_t i = 0; i < NUM_COLOR_BUTTONS; i++) {
         if (isButtonPressed(i)) {
@@ -403,37 +404,20 @@ static void tickInput(uint32_t now) {
 
             uint8_t expectedColor = s_ctx.colors[s_ctx.inputStep];
             if (i == expectedColor) {
-                uint8_t secretNum = s_ctx.numbers[s_ctx.inputStep];
-                s_ctx.inputStep++;
-
-                Serial.printf("[FSM] INPUT OK step=%u/%u color=%s secret=%u\n",
-                              (unsigned)s_ctx.inputStep,
-                              (unsigned)s_ctx.seqLen,
-                              colorName[i],
-                              (unsigned)secretNum);
-
-                // Hiển thị số bí mật trong 1.5 giây
-                char line0[LCD_COLS + 1];
-                char line1[LCD_COLS + 1];
-                snprintf(line0, sizeof(line0), "Step %u/%u: OK",
-                         (unsigned)s_ctx.inputStep, (unsigned)s_ctx.seqLen);
-                snprintf(line1, sizeof(line1), "Secret: %u", (unsigned)secretNum);
-                lcdShowLines(line0, line1);
-                s_ctx.secretVisible = true;
-                s_ctx.secretTimerMs = now;
-
+                ++s_ctx.inputStep;
+                if (s_ctx.inputStep < s_ctx.seqLen) showInputPromptLcd();
                 if (s_transport.sendInputOk) {
-                    s_transport.sendInputOk(s_ctx.inputStep, s_ctx.attempts);
+                    s_transport.sendInputOk(s_ctx.inputStep, s_ctx.wrongCount);
                 }
 
-                // Nếu đã nhập đúng đủ N màu -> gửi A_SOLVED 1 lần, giữ số cuối đủ 1.5s
                 if (s_ctx.inputStep >= s_ctx.seqLen) {
+                    char line[LCD_COLS + 1];
+                    snprintf(line, sizeof(line), "Secret: %u", unsigned(s_ctx.secret));
+                    lcdShowLines(line, "Go to Box B");
                     enterSolved();
                 }
             } else {
                 s_ctx.wrongCount++;
-                s_ctx.attempts++;
-                s_ctx.secretVisible = false;
 
                 Serial.printf("[FSM] INPUT WRONG step=%u/%u got=%s expected=%s wrong=%u/%u\n",
                               (unsigned)(s_ctx.inputStep + 1),
@@ -444,13 +428,12 @@ static void tickInput(uint32_t now) {
                               (unsigned)NODE_A_MAX_WRONG);
 
                 if (s_transport.sendWrong) {
-                    s_transport.sendWrong(s_ctx.inputStep + 1, s_ctx.attempts);
+                    s_transport.sendWrong(s_ctx.inputStep + 1, s_ctx.wrongCount);
                 }
 
                 if (s_ctx.wrongCount >= NODE_A_MAX_WRONG) {
                     enterFailed();
                 } else {
-                    // Quay về đầu chuỗi, giữ nguyên mảng colors[] và numbers[]
                     s_ctx.inputStep = 0;
                     s_ctx.wrongBannerActive = true;
                     s_ctx.wrongBannerTimerMs = now;
@@ -473,32 +456,7 @@ static void tickInput(uint32_t now) {
 
 static void tickSolved(uint32_t now) {
     tickFeedbackLed(now);
-
-    // Đợi số bí mật cuối cùng hiện đủ 1.5 giây rồi mới ẩn và báo chuyển sang Hộp B
-    if (s_ctx.secretVisible) {
-        drainButtonFlags();
-        if ((now - s_ctx.secretTimerMs) >= LCD_SECRET_SHOW_MS) {
-            s_ctx.secretVisible = false;
-#ifdef NODE_A_MOCK_MODE
-            lcdShowLines("A SOLVED! Pick N", "R=3 B=4 Y=5 G=6");
-#else
-            lcdShowLines("A SOLVED!", "Go to Box B");
-#endif
-        }
-        return;
-    }
-
-#ifdef NODE_A_MOCK_MODE
-    // Ở chế độ Mock, sau khi hiện xong số cuối có thể bấm nút màu để chơi phiên mới
-    for (uint8_t i = 0; i < NUM_COLOR_BUTTONS; i++) {
-        if (isButtonPressed(i)) {
-            mockNodeBStartRandom(NODE_A_MIN_SEQ_LEN + i);
-            return;
-        }
-    }
-#else
     drainButtonFlags();
-#endif
 }
 
 // ============================================================================
@@ -576,7 +534,7 @@ void nodeAFsmTask(void *pvParameters) {
 #ifdef NODE_A_MOCK_MODE
             if (s_ctx.state == NODE_A_IDLE ||
                 s_ctx.state == NODE_A_FAILED ||
-                (s_ctx.state == NODE_A_SOLVED && !s_ctx.secretVisible)) {
+                s_ctx.state == NODE_A_SOLVED) {
                 mockNodeBStartRandom(NODE_A_MIN_SEQ_LEN);
             } else if (s_ctx.state == NODE_A_PAUSED) {
                 mockNodeBSendResume();
@@ -631,10 +589,6 @@ void nodeAFsmTask(void *pvParameters) {
     }
 }
 
-NodeAState nodeAGetState(void) {
-    return s_ctx.state;
-}
-
 const char *nodeAStateToStr(NodeAState state) {
     switch (state) {
         case NODE_A_IDLE:    return "IDLE";
@@ -655,12 +609,11 @@ void nodeAPrintStatus(void) {
     Serial.printf("Session ID : %s | Peer B: %s\n",
                   s_ctx.sessionId,
                   s_ctx.peerOnline ? "ONLINE" : "OFFLINE");
-    Serial.printf("Progress   : step=%u/%u | wrong=%u/%u | attempts=%u\n",
+    Serial.printf("Progress   : step=%u/%u | wrong=%u/%u\n",
                   (unsigned)s_ctx.inputStep,
                   (unsigned)s_ctx.seqLen,
                   (unsigned)s_ctx.wrongCount,
-                  (unsigned)NODE_A_MAX_WRONG,
-                  (unsigned)s_ctx.attempts);
+                  (unsigned)NODE_A_MAX_WRONG);
     Serial.printf("Raw Buttons: R(4)=%d B(5)=%d Y(6)=%d G(7)=%d RST(15)=%d (1=tha, 0=nhan)\n",
                   digitalRead(BTN_RED_PIN),
                   digitalRead(BTN_BLUE_PIN),
@@ -673,11 +626,7 @@ void nodeAPrintStatus(void) {
             Serial.printf("%s%s", colorName[s_ctx.colors[i]],
                           (i + 1 < s_ctx.seqLen) ? " -> " : "\n");
         }
-        Serial.print("Numbers    : ");
-        for (uint8_t i = 0; i < s_ctx.seqLen; i++) {
-            Serial.printf("%u%s", (unsigned)s_ctx.numbers[i],
-                          (i + 1 < s_ctx.seqLen) ? ", " : "\n");
-        }
+
     }
     Serial.println("===================================");
 }

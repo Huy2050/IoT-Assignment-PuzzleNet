@@ -14,14 +14,16 @@
 #include <stdio.h>
 
 // ============================================================================
-// Cấu hình giao thức ESP-NOW (PuzzleNet Protocol v1 - Node A / TV1)
+// Cấu hình giao thức ESP-NOW (PuzzleNet Protocol v3 - Node A / TV1)
+// Khớp từng byte với YoloUno-Node/include/puzzlenet_wire.h (54 bytes, kênh 1)
 // ============================================================================
-#define ESPNOW_PROTOCOL_VERSION         1
+#define ESPNOW_PROTOCOL_VERSION         3
 #define ESPNOW_NODE_ID_A                'A'
 #define ESPNOW_NODE_ID_B                'B'
 
-#define ESPNOW_MAX_SESSION_ID_LEN       16
-#define ESPNOW_MAX_SEQ_LEN              6       // Độ khó N = 3..6
+#define ESPNOW_MAX_SESSION_ID_LEN       24
+#define ESPNOW_MAX_SEQ_LEN              8
+#define GAME_ROUNDS 3
 
 #define ESPNOW_DEFAULT_CHANNEL          1       // Chốt kênh Wi-Fi chung giữa Node A & YoloUNO (B)
 #define ESPNOW_ACK_TIMEOUT_MS           300     // Thời gian chờ ACK trước khi retry (ms)
@@ -48,6 +50,7 @@ typedef enum : uint8_t {
     MSG_PAUSE           = 13,
     MSG_RESUME          = 14,
     MSG_RESET           = 15,
+    MSG_SESSION_END     = 16,
 
     // A -> B (ESP Node A -> YoloUNO)
     MSG_A_INPUT_OK      = 20,
@@ -73,36 +76,28 @@ typedef enum : uint8_t {
     ACK_ERR_INVALID_STATE   = 4
 } EspNowAckStatus;
 
-// Gói tin ESP-NOW (Packed, <= 250 bytes theo giới hạn ESP-NOW v1)
+// Gói tin ESP-NOW (Packed, cố định 54 bytes theo PuzzleNet Protocol v3)
 typedef struct __attribute__((packed)) {
-    uint8_t  version;                           // Phiên bản giao thức (v = 1)
+    uint8_t  version;                           // Phiên bản giao thức (v = 2)
     uint8_t  src;                               // Nguồn gửi: 'A' hoặc 'B'
     uint8_t  type;                              // EspNowMsgType
     uint8_t  nodeState;                         // NodeAState hiện tại
     uint8_t  statusCode;                        // EspNowAckStatus (dùng trong MSG_ACK)
-    char     sessionId[ESPNOW_MAX_SESSION_ID_LEN]; // Mã phiên, vd: "S001"
+    char     sessionId[ESPNOW_MAX_SESSION_ID_LEN]; // Mã phiên, vd: "S-1A2B3C4D-00000001"
     uint32_t seq;                               // Số thứ tự tăng dần theo từng node
     uint32_t ackSeq;                            // seq của gói tin đang được xác nhận (ACK)
     uint32_t tMs;                               // Thời gian monotonic millis() tại thiết bị gửi
     uint8_t  seqLen;                            // Độ khó N (3..6) cho CONFIG_SESSION
     uint8_t  colors[ESPNOW_MAX_SEQ_LEN];        // Chuỗi màu (0..3)
-    uint8_t  numbers[ESPNOW_MAX_SEQ_LEN];       // Chuỗi số bí mật (10..90)
+    uint8_t  secret;
+    uint8_t  round;
     uint8_t  step;                              // Bước hiện tại (cho A_INPUT_OK / A_WRONG)
     uint8_t  attempts;                          // Số lần thử / số lần sai
 } EspNowPacket;
 
-static_assert(sizeof(EspNowPacket) <= 250, "EspNowPacket vuot qua gioi han 250 byte cua ESP-NOW!");
+static_assert(sizeof(EspNowPacket) == 54, "EspNowPacket phai co kich thuoc 54 byte theo Protocol v3!");
 
 // Thống kê phục vụ đo đạc & báo cáo
-typedef struct {
-    uint32_t txTotal;           // Tổng số bản tin có yêu cầu ACK đã phát (lần đầu)
-    uint32_t txAcked;           // Số bản tin nhận được ACK hợp lệ
-    uint32_t txFailed;          // Số bản tin thất bại sau khi hết retry
-    uint32_t txRetries;         // Tổng số lần gửi lại (retry)
-    uint32_t rxTotal;           // Tổng số gói nhận từ B
-    uint32_t rxDuplicates;      // Số gói bị trùng seq/session đã chặn
-    uint32_t lastRttMs;         // Thời gian vòng lặp gửi -> nhận ACK gần nhất (ms)
-} EspNowStats;
 
 // Callback tầng ứng dụng (chạy trong ngữ cảnh espNowTask, KHÔNG chạy trong Wi-Fi callback)
 typedef void (*EspNowCmdCallback)(const EspNowPacket *pkt);
@@ -128,15 +123,13 @@ const char *espNowGetSessionId(void);
 
 // Các hàm gửi bản tin từ Node A -> Node B (không chặn, đẩy vào txQueue)
 bool espNowSendHello(void);
+void espNowSetRound(uint8_t round);
 bool espNowSendInputOk(uint8_t step, uint8_t attempts);
 bool espNowSendWrong(uint8_t step, uint8_t attempts);
 bool espNowSendSolved(uint8_t attempts);
 bool espNowSendHeartbeat(void);
 
 // Kiểm tra kết nối, thống kê và tiện ích log
-bool espNowIsPeerConnected(void);
-void espNowGetStats(EspNowStats *outStats);
-void espNowResetStats(void);
 void espNowPrintMac(void);
 void espNowFormatEventId(uint8_t src, uint32_t seq, char *outBuf, size_t bufSize);
 const char *espNowMsgTypeToStr(uint8_t type);

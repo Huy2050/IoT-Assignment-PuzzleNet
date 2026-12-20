@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from gateway.bridge.protocol import (
     DEFAULT_PEER_TIMEOUT_MS,
     MAX_WRONG_ATTEMPTS,
+    GAME_ROUNDS,
     PAUSABLE_STATES,
     PROTOCOL_VERSION,
     STARTABLE_STATES,
@@ -68,15 +69,13 @@ class MockGatewayEngine:
         self.wrong_a: int = 0
         self.wrong_b: int = 0
         self.reset_count: int = 0
-        self.duration_a_ms: int | None = None
-        self.duration_b_ms: int | None = None
         self.session_started_utc: str | None = None
         self._session_start_mono: float | None = None
-        self._b_start_mono: float | None = None
 
         # Secret numbers kept strictly in-memory on simulated Box B (NEVER exposed!)
         self._secret_colors: list[str] = []
-        self._secret_numbers: list[int] = []
+        self._secret: int | None = None
+        self.round = 0
 
         # Connectivity flags
         self.serial_connected: bool = True
@@ -144,15 +143,20 @@ class MockGatewayEngine:
     def _device_t_ms(self) -> int:
         return int((time.monotonic() - self._boot_mono) * 1000)
 
-    def _generate_secret_sequence(self, n: int) -> tuple[list[str], list[int]]:
-        """Generate N colors and N secret numbers in {10..90} with no adjacent repeats."""
-        colors = [random.choice(COLORS) for _ in range(n)]
-        pool = [10, 20, 30, 40, 50, 60, 70, 80, 90]
-        numbers: list[int] = []
-        for _ in range(n):
-            choices = [x for x in pool if not numbers or x != numbers[-1]]
-            numbers.append(random.choice(choices))
-        return colors, numbers
+    def _prepare_round(self) -> None:
+        self.round += 1
+        self.step_a = 0
+        self.state = "SHOWING"
+        self._secret_colors = [random.choice(COLORS) for _ in range(self.difficulty + self.round - 1)]
+        self._secret = random.choice([n for n in range(10, 100, 10) if n != self._secret])
+
+    def _round_status(self) -> dict[str, int]:
+        return {
+            "round": self.round,
+            "seq_len": len(self._secret_colors),
+            "retries_left": MAX_WRONG_ATTEMPTS - self.wrong_a - self.wrong_b,
+            "configured_difficulty": self.difficulty,
+        }
 
     def _make_event_id(self, src: str, seq: int) -> str:
         sess = self.session_id or "SYS"
@@ -160,6 +164,7 @@ class MockGatewayEngine:
 
     def _current_data_snapshot(self, extra: dict[str, Any] | None = None) -> dict[str, Any]:
         snap: dict[str, Any] = {
+            **self._round_status(),
             "state": self.state,
             "difficulty": self.difficulty,
             "step_a": self.step_a,
@@ -170,12 +175,6 @@ class MockGatewayEngine:
             "node_a_online": self.node_a_online,
             "node_b_online": self.node_b_online,
         }
-        if self.duration_a_ms is not None:
-            snap["duration_a_ms"] = self.duration_a_ms
-            snap["duration_a_s"] = round(self.duration_a_ms / 1000.0, 2)
-        if self.duration_b_ms is not None:
-            snap["duration_b_ms"] = self.duration_b_ms
-            snap["duration_b_s"] = round(self.duration_b_ms / 1000.0, 2)
         if self._last_rpc_latency_ms is not None:
             snap["rpc_latency_ms"] = round(self._last_rpc_latency_ms, 2)
         if extra:
@@ -194,8 +193,6 @@ class MockGatewayEngine:
             reset_count=self.reset_count,
             started_at_utc=self.session_started_utc or utc_now_iso(),
             ended_at_utc=utc_now_iso() if ended else None,
-            duration_a_ms=self.duration_a_ms,
-            duration_b_ms=self.duration_b_ms,
         )
 
     def ingest_raw_event(
@@ -286,7 +283,7 @@ class MockGatewayEngine:
             }:
                 elapsed_s = round(now - self._session_start_mono, 1)
 
-            # NEVER expose _secret_numbers or _secret_colors!
+            # Keep the current round answer private.
             return {
                 "mock_mode": True,
                 "mode_label": "MOCK GATEWAY (SIMULATED)",
@@ -294,6 +291,7 @@ class MockGatewayEngine:
                 "serial_connected": self.serial_connected,
                 "node_a_online": self.node_a_online,
                 "node_b_online": self.node_b_online,
+                **self._round_status(),
                 "heartbeat_age_ms": hb_age_ms,
                 "heartbeat_enabled": self._heartbeat_enabled,
                 "peer_timeout_ms": self._pending_offline_timeout_ms,
@@ -307,8 +305,6 @@ class MockGatewayEngine:
                 "wrong_b": self.wrong_b,
                 "wrong_attempts": self.wrong_a + self.wrong_b,
                 "reset_count": self.reset_count,
-                "duration_a_s": round(self.duration_a_ms / 1000.0, 2) if self.duration_a_ms is not None else None,
-                "duration_b_s": round(self.duration_b_ms / 1000.0, 2) if self.duration_b_ms is not None else None,
                 "elapsed_s": elapsed_s,
                 "pending_sync_count": self.store.count_unsynced_events(),
                 "timestamp_utc": utc_now_iso(),
@@ -365,7 +361,6 @@ class MockGatewayEngine:
                 if self.state not in STARTABLE_STATES:
                     return self._reject(eff_cmd_id, eff_source, norm_method, norm_params, "SESSION_ALREADY_RUNNING", t0)
                 self.difficulty = int(norm_params["difficulty"])
-                self._emit_event("B", "GAME_STATE", {"action": "SET_DIFFICULTY", "mock": True})
 
             elif norm_method == "START":
                 if self.state not in STARTABLE_STATES:
@@ -394,6 +389,7 @@ class MockGatewayEngine:
             elif norm_method == "RESET":
                 self.reset_count += 1
                 if self.session_id and self.state not in {"IDLE", "DONE", "FAIL"}:
+                    self.state = "IDLE"
                     self._persist_session(ended=True)
                 self.state = "IDLE"
                 self._prev_state = "IDLE"
@@ -401,13 +397,12 @@ class MockGatewayEngine:
                 self.step_b = 0
                 self.wrong_a = 0
                 self.wrong_b = 0
-                self.duration_a_ms = None
-                self.duration_b_ms = None
                 self._session_start_mono = None
-                self._b_start_mono = None
                 self._secret_colors = []
-                self._secret_numbers = []
+                self._secret = None
+                self.round = 0
                 self._emit_event("B", "GAME_STATE", {"action": "RESET", "reset_count": self.reset_count, "mock": True})
+                self.session_id = None
 
             lat_ms = max(1, int(round((time.perf_counter() - t0) * 1000)))
             self._last_rpc_latency_ms = float(lat_ms)
@@ -507,12 +502,11 @@ class MockGatewayEngine:
         self.step_b = 0
         self.wrong_a = 0
         self.wrong_b = 0
-        self.duration_a_ms = None
-        self.duration_b_ms = None
         self.session_started_utc = utc_now_iso()
         self._session_start_mono = time.monotonic()
-        self._b_start_mono = None
-        self._secret_colors, self._secret_numbers = self._generate_secret_sequence(self.difficulty)
+        self.round = 0
+        self._secret = None
+        self._prepare_round()
         self._persist_session(ended=False)
         self._emit_event("B", "GAME_STATE", {"action": "START", "mock": True})
 
@@ -521,6 +515,7 @@ class MockGatewayEngine:
         if self.state in {"SHOWING", "AINPUT", "BACTIVE", "PAUSED"}:
             self.state = "FAIL"
             self._persist_session(ended=True)
+            self._emit_event("A", "FAIL", {"reason": "NODE_A_OFFLINE"})
         res = self._emit_event(
             "A",
             "OFFLINE",
@@ -583,33 +578,30 @@ class MockGatewayEngine:
             self.wrong_a = 0
             self.wrong_b = 0
 
+    def _solve_a(self, emitted: list[str]) -> None:
+        self.state = "AINPUT"
+        self._emit_event("B", "GAME_STATE")
+        for step in range(1, len(self._secret_colors) + 1):
+            self.step_a = step
+            emitted.append(self._emit_event("A", "A_INPUT_OK")["event_id"])
+        self.state = "BACTIVE"
+        emitted.append(self._emit_event("A", "A_SOLVED")["event_id"])
+
     def _scenario_win(self, difficulty: int) -> dict[str, Any]:
         self._ensure_ready_for_scenario()
         self.difficulty = max(3, min(6, int(difficulty)))
         self._start_new_session()
 
         events_emitted: list[str] = []
-        self.state = "AINPUT"
-        self._emit_event("A", "GAME_STATE", {"phase": "AINPUT_READY", "mock": True})
-
-        for step in range(1, self.difficulty + 1):
-            self.step_a = step
-            res = self._emit_event("A", "A_INPUT_OK", {"mock": True})
-            events_emitted.append(res["event_id"])
-
-        # Realistic Box A duration (e.g. 6.5s - 18.5s scaled by N)
-        self.duration_a_ms = int(self.difficulty * random.randint(2200, 3100))
-        self.state = "BACTIVE"
-        res_solved = self._emit_event("A", "A_SOLVED", {"mock": True})
-        events_emitted.append(res_solved["event_id"])
-
-        for step in range(1, self.difficulty + 1):
-            self.step_b = step
+        for current_round in range(1, GAME_ROUNDS + 1):
+            if current_round > 1:
+                self._prepare_round()
+                self._emit_event("B", "GAME_STATE")
+            self._solve_a(events_emitted)
+            self.step_b += 1
             res = self._emit_event("B", "B_STEP_OK", {"hold_ms": 3000, "mock": True})
             events_emitted.append(res["event_id"])
 
-        # Realistic Box B duration (at least 3s per step + dialing time)
-        self.duration_b_ms = int(self.difficulty * random.randint(3600, 4800))
         self.state = "DONE"
         self._persist_session(ended=True)
         res_done = self._emit_event("B", "COMPLETE", {"servo_unlocked": True, "mock": True})
@@ -621,8 +613,6 @@ class MockGatewayEngine:
             "session_id": self.session_id,
             "state": self.state,
             "difficulty": self.difficulty,
-            "duration_a_s": round(self.duration_a_ms / 1000.0, 2),
-            "duration_b_s": round(self.duration_b_ms / 1000.0, 2),
             "events_count": len(events_emitted),
             "message": f"[MOCK] Mo phong thang chuan N={self.difficulty} thanh cong ({self.session_id})",
             "mock_mode": True,
@@ -634,22 +624,21 @@ class MockGatewayEngine:
         self.state = "AINPUT"
 
         emitted: list[str] = []
-        for attempt in range(1, MAX_WRONG_ATTEMPTS + 1):
-            self.wrong_a = attempt
-            if attempt >= MAX_WRONG_ATTEMPTS:
-                self.duration_a_ms = random.randint(4500, 9000)
-                self.state = "FAIL"
-                self._persist_session(ended=True)
-            res = self._emit_event(
-                "A",
-                "A_WRONG",
-                {
-                    "attempt": attempt,
-                    "reason": "WRONG_LIMIT_EXCEEDED" if attempt >= MAX_WRONG_ATTEMPTS else None,
-                    "mock": True,
-                },
-            )
-            emitted.append(res["event_id"])
+        self.wrong_a = 1
+        emitted.append(self._emit_event("A", "A_WRONG")["event_id"])
+        self._solve_a(emitted)
+        self.wrong_b = 1
+        emitted.append(self._emit_event("B", "B_WRONG")["event_id"])
+        self.step_b = 1
+        emitted.append(self._emit_event("B", "B_STEP_OK", {"hold_ms": 3000})["event_id"])
+        self._prepare_round()
+        self._emit_event("B", "GAME_STATE")
+        self.state = "AINPUT"
+        self.wrong_a += 1
+        emitted.append(self._emit_event("A", "A_WRONG")["event_id"])
+        self.state = "FAIL"
+        self._persist_session(ended=True)
+        emitted.append(self._emit_event("A", "FAIL", {"reason": "WRONG_LIMIT_EXCEEDED"})["event_id"])
 
         return {
             "ok": True,
@@ -667,8 +656,6 @@ class MockGatewayEngine:
         self._start_new_session()
         self.state = "BACTIVE"
         self.step_a = self.difficulty
-        self.duration_a_ms = random.randint(7000, 12000)
-        self.duration_b_ms = 60000
         self.state = "FAIL"
         self._persist_session(ended=True)
 

@@ -50,7 +50,6 @@
 #define NODE_A_MAX_WRONG        3       // Sai tối đa 3 lần -> FAILED
 #define LED_SHOW_ON_MS          600     // Thời gian bật mỗi LED khi trình diễn chuỗi (ms)
 #define LED_SHOW_GAP_MS         300     // Thời gian tắt giữa 2 LED liên tiếp (ms)
-#define LCD_SECRET_SHOW_MS      1500    // Thời gian hiển thị số bí mật trên LCD (ms)
 #define LED_FEEDBACK_MS         200     // Thời gian nháy LED phản hồi khi nhấn nút (ms)
 #define WRONG_BANNER_MS         1000    // Thời gian hiện thông báo sai trước khi phát lại chuỗi (ms)
 #define NODE_A_FSM_TICK_MS      20      // Chu kỳ cập nhật task FSM (ms)

@@ -14,6 +14,7 @@ typedef struct {
     bool (*sendSolved)(uint8_t attempts);
     void (*setNodeState)(NodeAState state);
     void (*setSessionId)(const char *sessionId);
+    void (*setRound)(uint8_t round);
 } NodeATransportOps;
 
 // Khởi tạo FSM của Node A với tầng transport tương ứng (ESP-NOW thật hoặc Mock)
@@ -29,7 +30,6 @@ void nodeAOnCommand(const EspNowPacket *pkt);
 void nodeAOnConnChanged(bool connected);
 
 // Tiện ích tra cứu trạng thái và in debug ra Serial
-NodeAState nodeAGetState(void);
 const char *nodeAStateToStr(NodeAState state);
 void nodeAPrintStatus(void);
 

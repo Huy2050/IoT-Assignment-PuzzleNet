@@ -1,15 +1,18 @@
 #include "main.h"
 
 #ifndef NODE_A_MOCK_MODE
-// Địa chỉ MAC của Hộp B (YoloUNO ESP32-S3) — cập nhật MAC thật sau khi chốt với TV2
-static const uint8_t NODE_B_PEER_MAC[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+// Địa chỉ Wi-Fi Station MAC của Hộp B (YoloUNO ESP32-S3).
+// Lấy nhanh qua Webserver T07 tại http://192.168.4.1/status (trường "wifi_mac")
+// hoặc qua lệnh STATUS trên USB Serial của YoloUNO, rồi điền thay cho placeholder dưới đây.
+static const uint8_t NODE_B_PEER_MAC[6] = {0x10, 0x20, 0xBA, 0x06, 0x18, 0x38};
 
 static const NodeATransportOps s_espNowTransportOps = {
     .sendInputOk  = espNowSendInputOk,
     .sendWrong    = espNowSendWrong,
     .sendSolved   = espNowSendSolved,
     .setNodeState = espNowSetNodeState,
-    .setSessionId = espNowSetSessionId
+    .setSessionId = espNowSetSessionId,
+    .setRound = espNowSetRound
 };
 #endif
 

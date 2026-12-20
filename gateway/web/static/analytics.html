@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PuzzleNet — N06 Event Analytics Dashboard</title>
+  <title>PuzzleNet — Lịch sử và thống kê Dashboard</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -12,13 +12,13 @@
       <span class="brand-dot" style="background:var(--purple);box-shadow:0 0 12px var(--purple);"></span>
       <div>
         <h1>PuzzleNet Event Analytics</h1>
-        <div class="brand-sub">N06 Dashboard • Phát hiện Sự kiện, Lưu bền SQLite, Lọc Đa tiêu chí &amp; Biểu đồ Thống kê</div>
+        <div class="brand-sub">Lịch sử phiên chơi và thống kê sự kiện</div>
       </div>
     </div>
 
     <nav class="nav-links">
-      <a class="nav-link" href="/">T10 Operator Panel</a>
-      <a class="nav-link active" href="/analytics">N06 Event Analytics</a>
+      <a class="nav-link" href="/">Điều khiển trò chơi</a>
+      <a class="nav-link active" href="/analytics">Lịch sử và thống kê</a>
     </nav>
 
     <span id="modeBadge" class="mode-badge mock">ĐANG TẢI...</span>
@@ -40,7 +40,7 @@
         <div id="kpiUnsynced" class="kpi-sub">Chờ sync CoreIOT: 0</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label">Event Detector (N06)</div>
+        <div class="kpi-label">Sự kiện được phát hiện</div>
         <div id="kpiDetected" class="kpi-value" style="color:#fbbf24;">0</div>
         <div class="kpi-sub">Sự kiện cấp ứng dụng</div>
       </div>
@@ -48,16 +48,6 @@
         <div class="kpi-label">Phiên Thắng / Thua</div>
         <div id="kpiWinLoss" class="kpi-value" style="color:#34d399;">0 / 0</div>
         <div id="kpiWinRate" class="kpi-sub">Tỷ lệ thắng: 0%</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">TB Thời gian Hộp A</div>
-        <div id="kpiAvgA" class="kpi-value" style="color:#22d3ee;">0.0 s</div>
-        <div class="kpi-sub">Nhớ màu &amp; nhập nút</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">TB Thời gian Hộp B</div>
-        <div id="kpiAvgB" class="kpi-value" style="color:#34d399;">0.0 s</div>
-        <div class="kpi-sub">Xoay núm &amp; giữ 3s</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-label">Ghi trùng trong DB</div>
@@ -81,7 +71,7 @@
           <label for="filterType">Loại sự kiện (event_type)</label>
           <select id="filterType">
             <option value="">-- Tất cả sự kiện --</option>
-            <optgroup label="Sự kiện Detector N06">
+            <optgroup label="Sự kiện được phát hiện">
               <option value="WRONG_STREAK_WARNING">WRONG_STREAK_WARNING</option>
               <option value="SESSION_COMPLETED">SESSION_COMPLETED</option>
               <option value="SESSION_FAILED">SESSION_FAILED</option>
@@ -134,7 +124,7 @@
         <div class="card-header">
           <div>
             <h3 class="card-title">2a. Số lượng Sự kiện theo Loại</h3>
-            <div class="card-subtitle">Màu vàng: sự kiện Detector N06</div>
+            <div class="card-subtitle">Màu vàng: sự kiện được phát hiện</div>
           </div>
         </div>
         <div class="chart-canvas-wrap">
@@ -154,17 +144,6 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h3 class="card-title">2c. Thời gian Hoàn thành Hộp A vs Hộp B (s)</h3>
-            <div class="card-subtitle">Trung bình tổng &amp; các phiên gần nhất</div>
-          </div>
-        </div>
-        <div class="chart-canvas-wrap">
-          <canvas id="chartDuration" class="chart-canvas"></canvas>
-        </div>
-      </div>
     </section>
 
     <!-- Persistent Event History Table -->
@@ -198,7 +177,7 @@
     </section>
   </main>
 
-  <script src="/static/charts.js"></script>
-  <script src="/static/analytics.js"></script>
+  <script src="/static/charts.js?v=20261219-2"></script>
+  <script src="/static/analytics.js?v=20261219-2"></script>
 </body>
 </html>

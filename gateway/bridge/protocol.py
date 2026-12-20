@@ -19,13 +19,20 @@ VALID_SOURCES = frozenset({"COREIOT_RPC", "LOCAL_T10", "WEB_T07"})
 
 MIN_DIFFICULTY = 3
 MAX_DIFFICULTY = 6
+GAME_ROUNDS = 3
 MAX_WRONG_ATTEMPTS = 3
 DEFAULT_PEER_TIMEOUT_MS = 6000
 
 # Strictly forbidden on Dashboards (T10/T11/N06), SQLite event payloads, and CoreIOT telemetry.
 SENSITIVE_KEYS = frozenset(
     {
+        "duration_a_s",
+        "duration_b_s",
+        "duration_a_ms",
+        "duration_b_ms",
         "numbers",
+        "colors",
+        "secret_colors",
         "secret_numbers",
         "secret",
         "secrets",
@@ -205,14 +212,6 @@ def build_coreiot_telemetry(
     wrong_attempts_raw = pick("wrong_attempts", None)
     wrong_attempts = int(wrong_attempts_raw) if wrong_attempts_raw is not None else (wrong_a + wrong_b)
 
-    duration_a_s = pick("duration_a_s", None)
-    if duration_a_s is None and pick("duration_a_ms", None) is not None:
-        duration_a_s = round(float(pick("duration_a_ms")) / 1000.0, 2)
-
-    duration_b_s = pick("duration_b_s", None)
-    if duration_b_s is None and pick("duration_b_ms", None) is not None:
-        duration_b_s = round(float(pick("duration_b_ms")) / 1000.0, 2)
-
     values: dict[str, Any] = {
         "session_id": event_record.get("session_id") or pick("session_id", "NONE"),
         "state": pick("state", "IDLE"),
@@ -224,6 +223,10 @@ def build_coreiot_telemetry(
         "wrong_attempts": wrong_attempts,
         "event_type": event_type,
     }
+
+    for key in ("round", "seq_len", "retries_left"):
+        if key in data:
+            values[key] = data[key]
 
     # Only include node_a_online when explicitly known as bool!
     # RuleChain clears NODE_A_OFFLINE only when node_a_online === true.
@@ -252,9 +255,5 @@ def build_coreiot_telemetry(
     if lat is not None:
         values["rpc_latency_ms"] = round(float(lat), 2)
 
-    if duration_a_s is not None:
-        values["duration_a_s"] = round(float(duration_a_s), 2)
-    if duration_b_s is not None:
-        values["duration_b_s"] = round(float(duration_b_s), 2)
 
     return sanitize_payload(values)

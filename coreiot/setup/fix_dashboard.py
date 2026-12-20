@@ -1,4 +1,4 @@
-"""Repair PuzzleNet-Dashboard-T11 on Core IoT v4.3.1.9 (ThingsBoard 4.3 CE).
+"""Repair PuzzleNet - Giám sát trò chơi on Core IoT v4.3.1.9 (ThingsBoard 4.3 CE).
 
 Strictly uses ONLY real widgets returned by the live server (zero guessed/fallback FQNs):
 1. Reads working reference dashboard `LAB1_2310297_1` and prints its sample widget schema.
@@ -6,7 +6,7 @@ Strictly uses ONLY real widgets returned by the live server (zero guessed/fallba
 3. Fetches each selected widget's full `GET /api/widgetType/{id.id}` and parses `descriptor.defaultConfig`.
 4. Computes exact ThingsBoard 4.3 `typeFullFqn` (`system.<fqn>` / `tenant.<fqn>`), removing legacy
    `bundleAlias`, `typeAlias`, `isSystemType` fields to prevent conflicts.
-5. Prints `widget_title -> typeFullFqn (type)` table, updates `PuzzleNet-Dashboard-T11` in-place,
+5. Prints `widget_title -> typeFullFqn (type)` table, updates `PuzzleNet - Giám sát trò chơi` in-place,
    and overwrites `coreiot/dashboard/puzzlenet_t11_dashboard.json`.
 
 Strictly untouched: Device, Device Profile, RuleChain, Notification, gateway/, tests/.
@@ -35,7 +35,7 @@ from coreiot.setup.provision_coreiot import (  # noqa: E402
 
 DASHBOARD_EXPORT_PATH = REPO_ROOT / "coreiot" / "dashboard" / "puzzlenet_t11_dashboard.json"
 REF_DASHBOARD_TITLE = "LAB1_2310297_1"
-TARGET_DASHBOARD_TITLE = "PuzzleNet-Dashboard-T11"
+TARGET_DASHBOARD_TITLE = "PuzzleNet - Giám sát trò chơi"
 TARGET_ALIAS_NAME = "PuzzleNet-Main-Gateway"
 DEFAULT_PROFILE_NAME = "PuzzleNet-Profile"
 TARGET_DEVICE_NAME = "PuzzleNet-Gateway-01"
@@ -723,11 +723,11 @@ def build_repaired_dashboard_config(
     if wt_card_info and "entities_table" not in str(wt_card_info.get("fqn", "")).lower():
         _, card_fqn, card_type, card_def_cfg = _load_full_widget_type(client, wt_card_info)
         status_specs = [
-            ("Session ID", "session_id", "#38bdf8", None, 0, 5),
-            ("State", "state", "#a855f7", None, 5, 5),
-            ("Difficulty (N)", "difficulty", "#f59e0b", 0, 10, 4),
-            ("Node A Online", "node_a_online", "#10b981", None, 14, 5),
-            ("Node B Online", "node_b_online", "#10b981", None, 19, 5),
+            ("Mã phiên", "session_id", "#38bdf8", None, 0, 5),
+            ("Trạng thái", "state", "#a855f7", None, 5, 5),
+            ("Độ khó ban đầu", "difficulty", "#f59e0b", 0, 10, 4),
+            ("Kết nối hộp A", "node_a_online", "#10b981", None, 14, 5),
+            ("Kết nối hộp B", "node_b_online", "#10b981", None, 19, 5),
         ]
         for title, key, color, dec, col, sx in status_specs:
             cfg = copy.deepcopy(card_def_cfg)
@@ -757,14 +757,14 @@ def build_repaired_dashboard_config(
     if wt_table_info:
         _, tbl_fqn, tbl_type, tbl_def_cfg = _load_full_widget_type(client, wt_table_info)
         cfg = copy.deepcopy(tbl_def_cfg)
-        cfg["title"] = "Trang thai & Tien do Hop A / Hop B (Khong lo numbers[])"
+        cfg["title"] = "Trạng thái và tiến độ hai hộp"
         cfg["showTitle"] = True
         cfg["datasources"] = _make_entity_datasource(
             tbl_def_cfg,
             alias_id,
             [
                 ("session_id", "Session", "#38bdf8", None),
-                ("state", "State", "#a855f7", None),
+                ("state", "Trạng thái", "#a855f7", None),
                 ("difficulty", "N", "#f59e0b", 0),
                 ("node_a_online", "Node A", "#10b981", None),
                 ("node_b_online", "Node B", "#10b981", None),
@@ -785,11 +785,14 @@ def build_repaired_dashboard_config(
     if wt_rpc_btn_info:
         _, btn_fqn, btn_type, btn_def_cfg = _load_full_widget_type(client, wt_rpc_btn_info)
         rpc_buttons = [
-            ("START", "START", {}, "#059669", right_row, 14, 5, 2),
-            ("PAUSE", "PAUSE", {}, "#d97706", right_row, 19, 5, 2),
-            ("RESUME", "RESUME", {}, "#2563eb", right_row + 2, 14, 5, 2),
-            ("RESET", "RESET", {}, "#dc2626", right_row + 2, 19, 5, 2),
-            ("SET_DIFFICULTY (N=4)", "SET_DIFFICULTY", {"difficulty": 4}, "#475569", right_row + 4, 14, 10, 2),
+            ("Bắt đầu", "START", {}, "#059669", right_row, 14, 5, 2),
+            ("Tạm dừng", "PAUSE", {}, "#d97706", right_row, 19, 5, 2),
+            ("Tiếp tục", "RESUME", {}, "#2563eb", right_row + 2, 14, 5, 2),
+            ("Đặt lại", "RESET", {}, "#dc2626", right_row + 2, 19, 5, 2),
+            ("Độ khó N=3", "SET_DIFFICULTY", {"difficulty": 3}, "#475569", right_row + 4, 14, 2, 2),
+            ("Độ khó N=4", "SET_DIFFICULTY", {"difficulty": 4}, "#475569", right_row + 4, 16, 3, 2),
+            ("Độ khó N=5", "SET_DIFFICULTY", {"difficulty": 5}, "#475569", right_row + 4, 19, 2, 2),
+            ("Độ khó N=6", "SET_DIFFICULTY", {"difficulty": 6}, "#475569", right_row + 4, 21, 3, 2),
         ]
         for title, method, params_val, color, r, c, sx, sy in rpc_buttons:
             btn_cfg = _configure_rpc_button(btn_fqn, btn_def_cfg, alias_id, title, method, params_val, color)
@@ -801,7 +804,7 @@ def build_repaired_dashboard_config(
         _, term_fqn, term_type, term_def_cfg = _load_full_widget_type(client, wt_rpc_term_info)
         term_cfg = copy.deepcopy(term_def_cfg)
         _apply_rpc_target_device(term_cfg, alias_id)
-        term_cfg["title"] = "RPC Debug Terminal (2-Way RPC: START / PAUSE / RESUME / RESET / SET_DIFFICULTY)"
+        term_cfg["title"] = "Điều khiển nâng cao"
         term_cfg["showTitle"] = True
         if isinstance(term_cfg.get("settings"), dict):
             term_cfg["settings"]["requestTimeout"] = 5000
@@ -813,7 +816,7 @@ def build_repaired_dashboard_config(
     # --- Group 4: Alarms Table (Right column, below RPC) ---
     _, alarm_fqn, alarm_type, alarm_def_cfg = _load_full_widget_type(client, wt_alarm_info)
     alarm_cfg = copy.deepcopy(alarm_def_cfg)
-    alarm_cfg["title"] = "Alarms Table (T12: WRONG_LIMIT_EXCEEDED / SESSION_TIMEOUT / NODE_A_OFFLINE)"
+    alarm_cfg["title"] = "Cảnh báo hệ thống"
     alarm_cfg["showTitle"] = True
     alarm_cfg["useDashboardTimewindow"] = True
     alarm_src = copy.deepcopy(alarm_cfg.get("alarmSource") or {})
@@ -837,7 +840,7 @@ def build_repaired_dashboard_config(
     chart_h = max(7, right_bottom_row - current_left_row)
     _, chart_fqn, chart_type, chart_def_cfg = _load_full_widget_type(client, wt_chart_info)
     chart_cfg = copy.deepcopy(chart_def_cfg)
-    chart_cfg["title"] = "Telemetry Chart (wrong_attempts, rpc_latency_ms, duration_a_s, duration_b_s)"
+    chart_cfg["title"] = "Số lần sai và thời gian phản hồi"
     chart_cfg["showTitle"] = True
     chart_cfg["useDashboardTimewindow"] = True
     chart_cfg["datasources"] = _make_entity_datasource(
@@ -846,8 +849,6 @@ def build_repaired_dashboard_config(
         [
             ("wrong_attempts", "Wrong Attempts", "#ef4444", 0),
             ("rpc_latency_ms", "RPC Latency (ms)", "#a855f7", 1),
-            ("duration_a_s", "Duration A (s)", "#06b6d4", 2),
-            ("duration_b_s", "Duration B (s)", "#10b981", 2),
         ],
     )
     wid, wdef = _build_tb43_widget(chart_fqn, chart_type, chart_cfg, current_left_row, 0, 14, chart_h)
@@ -962,7 +963,7 @@ def validate_dashboard_config(cfg: dict[str, Any], expected_profile: str) -> Non
 def main() -> int:
     print("=" * 76)
     print("  PUZZLENET TV3 — FIX DASHBOARD T11 (CORE IOT v4.3.1.9 / THINGSBOARD 4.3)")
-    print("  Chi cap nhat PuzzleNet-Dashboard-T11; KHONG dung Device/RuleChain/Code.")
+    print("  Chi cap nhat PuzzleNet - Giám sát trò chơi; KHONG dung Device/RuleChain/Code.")
     print("=" * 76)
 
     raw_url = input("CoreIOT URL [https://app.coreiot.io]: ")
@@ -1027,7 +1028,7 @@ def main() -> int:
         print(f"      * {title:<58s} -> {fqn} ({wtype})")
     print("    --------------------------------------------------------------------------")
 
-    print("\n[5/5] POST /api/dashboard cap nhat PuzzleNet-Dashboard-T11 & export JSON ...")
+    print("\n[5/5] POST /api/dashboard cap nhat PuzzleNet - Giám sát trò chơi & export JSON ...")
     update_payload = copy.deepcopy(t11_dash)
     update_payload["title"] = TARGET_DASHBOARD_TITLE
     update_payload["configuration"] = repaired_cfg

@@ -189,6 +189,8 @@
     // State & Progress
     const state = String(st.state || "IDLE").toUpperCase();
     const diff = Number(st.difficulty || 3);
+    const seqLen = Number(st.seq_len ?? diff);
+    const rounds = st.round == null ? diff : 3;
     const stepA = Number(st.step_a || 0);
     const stepB = Number(st.step_b || 0);
     const wrongA = Number(st.wrong_a || 0);
@@ -199,15 +201,13 @@
     statePill.textContent = state;
     statePill.className = "pill " + (STATE_COLORS[state] || "pill-muted");
 
-    $("sessionBadge").textContent = `Session: ${st.session_id || "NONE"}`;
-    $("stepAText").textContent = `${stepA} / ${diff}`;
-    $("stepBText").textContent = `${stepB} / ${diff}`;
-    $("barA").style.width = `${Math.min(100, Math.round((stepA / Math.max(1, diff)) * 100))}%`;
-    $("barB").style.width = `${Math.min(100, Math.round((stepB / Math.max(1, diff)) * 100))}%`;
+    $("sessionBadge").textContent = `Session: ${st.session_id || "NONE"}${st.round ? ` | Lượt ${st.round}/3` : ""}`;
+    $("stepAText").textContent = `${stepA} / ${seqLen}`;
+    $("stepBText").textContent = `${stepB} / ${rounds}`;
+    $("barA").style.width = `${Math.min(100, Math.round((stepA / Math.max(1, seqLen)) * 100))}%`;
+    $("barB").style.width = `${Math.min(100, Math.round((stepB / Math.max(1, rounds)) * 100))}%`;
     $("wrongA").textContent = String(wrongA);
     $("wrongB").textContent = String(wrongB);
-    $("durA").textContent = st.duration_a_s != null ? `${st.duration_a_s} s` : "--";
-    $("durB").textContent = st.duration_b_s != null ? `${st.duration_b_s} s` : "--";
     $("valDiff").textContent = `N = ${diff}`;
     $("valWrongTotal").textContent = `${wrongTotal} / 3`;
     $("valWrongTotal").style.color = wrongTotal >= 3 ? "#f87171" : wrongTotal >= 2 ? "#fbbf24" : "#e6edf7";
@@ -251,7 +251,7 @@
           <tr>
             <td class="mono">${escapeHtml(formatGmt7(cmd.created_at_utc))}</td>
             <td class="mono">${escapeHtml(cmd.cmd_id)}</td>
-            <td><span class="pill ${srcClass}">${escapeHtml(cmd.source)}</span></td>
+            <td><span class="pill ${srcClass}">${escapeHtml(({LOCAL_T10: "Điều khiển trên PC", COREIOT_RPC: "CoreIOT", WEB_T07: "Web hộp B"})[cmd.source] || cmd.source)}</span></td>
             <td class="mono"><strong>${escapeHtml(cmd.method)}</strong></td>
             <td class="mono">${escapeHtml(paramsStr)}</td>
             <td><span class="pill ${stClass}">${escapeHtml(st)}</span></td>
@@ -269,17 +269,24 @@
         fetch("/api/status", { cache: "no-store" }),
         fetch("/api/commands?limit=20", { cache: "no-store" }),
       ]);
-      if (stRes.ok) {
-        renderStatus(await stRes.json());
+      if (!stRes.ok) {
+        throw new Error("API trạng thái trả HTTP " + stRes.status);
       }
-      if (cmdRes.ok) {
-        const cmdJson = await cmdRes.json();
-        renderCommands(cmdJson.commands || []);
+      const status = await stRes.json();
+      try {
+        renderStatus(status);
+        if (cmdRes.ok) {
+          const cmdJson = await cmdRes.json();
+          renderCommands(cmdJson.commands || []);
+        }
+      } catch (err) {
+        console.error("Không cập nhật được giao diện", err);
+        $("cmdFeedback").textContent = "Lỗi cập nhật giao diện. Nhấn Ctrl+F5 để tải lại.";
       }
     } catch (err) {
       $("ledSerial").className = "led off";
       $("pillSerial").className = "pill pill-red";
-      $("pillSerial").textContent = "WEB SERVER OFFLINE";
+      $("pillSerial").textContent = "Mất kết nối API";
     }
   }
 

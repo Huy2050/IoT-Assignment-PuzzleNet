@@ -1,13 +1,13 @@
 {
-  "title": "PuzzleNet-Dashboard-T11",
+  "title": "PuzzleNet - Giám sát trò chơi",
   "image": null,
   "mobileHide": false,
   "mobileOrder": null,
   "configuration": {
     "description": "PuzzleNet TV3 Dashboard T11 (Core IoT v4.3.1.9 / ThingsBoard 4.3 CE)",
     "widgets": {
-      "b7d5b107-351e-4d08-8693-5862994246e8": {
-        "id": "b7d5b107-351e-4d08-8693-5862994246e8",
+      "70358a87-296d-4d9f-b139-a072d9dec3df": {
+        "id": "70358a87-296d-4d9f-b139-a072d9dec3df",
         "typeFullFqn": "system.cards.value_card",
         "type": "latest",
         "sizeX": 5,
@@ -19,15 +19,15 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "session_id",
                   "type": "timeseries",
-                  "label": "Session ID",
+                  "label": "Mã phiên",
                   "color": "#38bdf8",
                   "settings": {},
-                  "_hash": 0.503517,
+                  "_hash": 0.819144,
                   "aggregationType": null
                 }
               ]
@@ -102,7 +102,7 @@
               }
             }
           },
-          "title": "Session ID",
+          "title": "Mã phiên",
           "dropShadow": true,
           "enableFullscreen": false,
           "titleStyle": {
@@ -149,8 +149,8 @@
           }
         }
       },
-      "876787bd-e65f-4523-9168-cbd15627a8c5": {
-        "id": "876787bd-e65f-4523-9168-cbd15627a8c5",
+      "a3310c69-cafe-496e-b044-4cb308fa7881": {
+        "id": "a3310c69-cafe-496e-b044-4cb308fa7881",
         "typeFullFqn": "system.cards.value_card",
         "type": "latest",
         "sizeX": 5,
@@ -162,15 +162,15 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "state",
                   "type": "timeseries",
-                  "label": "State",
+                  "label": "Trạng thái",
                   "color": "#a855f7",
                   "settings": {},
-                  "_hash": 0.274485,
+                  "_hash": 0.483607,
                   "aggregationType": null
                 }
               ]
@@ -245,7 +245,7 @@
               }
             }
           },
-          "title": "State",
+          "title": "Trạng thái",
           "dropShadow": true,
           "enableFullscreen": false,
           "titleStyle": {
@@ -292,8 +292,8 @@
           }
         }
       },
-      "02c53a54-1399-4736-8414-aa5dd5f3a4c3": {
-        "id": "02c53a54-1399-4736-8414-aa5dd5f3a4c3",
+      "cda969c0-8728-43f3-a715-2d5e026333e9": {
+        "id": "cda969c0-8728-43f3-a715-2d5e026333e9",
         "typeFullFqn": "system.cards.value_card",
         "type": "latest",
         "sizeX": 4,
@@ -305,15 +305,15 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "difficulty",
                   "type": "timeseries",
-                  "label": "Difficulty (N)",
+                  "label": "Độ khó ban đầu",
                   "color": "#f59e0b",
                   "settings": {},
-                  "_hash": 0.338471,
+                  "_hash": 0.465337,
                   "aggregationType": null,
                   "decimals": 0
                 }
@@ -389,7 +389,7 @@
               }
             }
           },
-          "title": "Difficulty (N)",
+          "title": "Độ khó ban đầu",
           "dropShadow": true,
           "enableFullscreen": false,
           "titleStyle": {
@@ -437,8 +437,8 @@
           }
         }
       },
-      "c05ff9a6-2445-4669-87a6-029172e7ca60": {
-        "id": "c05ff9a6-2445-4669-87a6-029172e7ca60",
+      "9bbd0b43-3c81-42b2-b1b1-bc355a434565": {
+        "id": "9bbd0b43-3c81-42b2-b1b1-bc355a434565",
         "typeFullFqn": "system.cards.value_card",
         "type": "latest",
         "sizeX": 5,
@@ -450,15 +450,15 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "node_a_online",
                   "type": "timeseries",
-                  "label": "Node A Online",
+                  "label": "Kết nối hộp A",
                   "color": "#10b981",
                   "settings": {},
-                  "_hash": 0.843758,
+                  "_hash": 0.476314,
                   "aggregationType": null
                 }
               ]
@@ -533,7 +533,7 @@
               }
             }
           },
-          "title": "Node A Online",
+          "title": "Kết nối hộp A",
           "dropShadow": true,
           "enableFullscreen": false,
           "titleStyle": {
@@ -580,8 +580,8 @@
           }
         }
       },
-      "f9ed01da-fc35-4eb6-8662-9e9f2b5fb40d": {
-        "id": "f9ed01da-fc35-4eb6-8662-9e9f2b5fb40d",
+      "41101b66-b5f7-4622-8db4-83f0b8988b12": {
+        "id": "41101b66-b5f7-4622-8db4-83f0b8988b12",
         "typeFullFqn": "system.cards.value_card",
         "type": "latest",
         "sizeX": 5,
@@ -593,15 +593,15 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "node_b_online",
                   "type": "timeseries",
-                  "label": "Node B Online",
+                  "label": "Kết nối hộp B",
                   "color": "#10b981",
                   "settings": {},
-                  "_hash": 0.324339,
+                  "_hash": 0.140422,
                   "aggregationType": null
                 }
               ]
@@ -676,7 +676,7 @@
               }
             }
           },
-          "title": "Node B Online",
+          "title": "Kết nối hộp B",
           "dropShadow": true,
           "enableFullscreen": false,
           "titleStyle": {
@@ -723,8 +723,8 @@
           }
         }
       },
-      "dfbe56ea-d898-4a39-866d-28b4af35393f": {
-        "id": "dfbe56ea-d898-4a39-866d-28b4af35393f",
+      "3b1fdf1d-96a6-4418-a8c5-a106e574f126": {
+        "id": "3b1fdf1d-96a6-4418-a8c5-a106e574f126",
         "typeFullFqn": "system.cards.entities_table",
         "type": "latest",
         "sizeX": 14,
@@ -753,7 +753,7 @@
             "defaultSortOrder": "displayName",
             "useRowStyleFunction": false
           },
-          "title": "Trang thai & Tien do Hop A / Hop B (Khong lo numbers[])",
+          "title": "Trạng thái và tiến độ hai hộp",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": {
@@ -766,7 +766,7 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "session_id",
@@ -781,12 +781,12 @@
                     "cellContentFunction": ""
                   },
                   "aggregationType": null,
-                  "_hash": 0.980812
+                  "_hash": 0.004605
                 },
                 {
                   "name": "state",
                   "type": "timeseries",
-                  "label": "State",
+                  "label": "Trạng thái",
                   "color": "#a855f7",
                   "settings": {
                     "columnWidth": "0px",
@@ -796,7 +796,7 @@
                     "cellContentFunction": ""
                   },
                   "aggregationType": null,
-                  "_hash": 0.274485
+                  "_hash": 0.483607
                 },
                 {
                   "name": "difficulty",
@@ -812,7 +812,7 @@
                   },
                   "aggregationType": null,
                   "decimals": 0,
-                  "_hash": 0.45143
+                  "_hash": 0.347504
                 },
                 {
                   "name": "node_a_online",
@@ -827,7 +827,7 @@
                     "cellContentFunction": ""
                   },
                   "aggregationType": null,
-                  "_hash": 0.004212
+                  "_hash": 0.57429
                 },
                 {
                   "name": "node_b_online",
@@ -842,7 +842,7 @@
                     "cellContentFunction": ""
                   },
                   "aggregationType": null,
-                  "_hash": 0.537022
+                  "_hash": 0.378503
                 },
                 {
                   "name": "step_a",
@@ -858,7 +858,7 @@
                   },
                   "aggregationType": null,
                   "decimals": 0,
-                  "_hash": 0.748826
+                  "_hash": 0.710049
                 },
                 {
                   "name": "step_b",
@@ -874,7 +874,7 @@
                   },
                   "aggregationType": null,
                   "decimals": 0,
-                  "_hash": 0.966616
+                  "_hash": 0.069996
                 },
                 {
                   "name": "wrong_a",
@@ -890,7 +890,7 @@
                   },
                   "aggregationType": null,
                   "decimals": 0,
-                  "_hash": 0.108746
+                  "_hash": 0.846509
                 },
                 {
                   "name": "wrong_b",
@@ -906,7 +906,7 @@
                   },
                   "aggregationType": null,
                   "decimals": 0,
-                  "_hash": 0.321131
+                  "_hash": 0.503265
                 },
                 {
                   "name": "wrong_attempts",
@@ -922,7 +922,7 @@
                   },
                   "aggregationType": null,
                   "decimals": 0,
-                  "_hash": 0.112476
+                  "_hash": 0.83626
                 }
               ],
               "filterId": null
@@ -935,8 +935,8 @@
           "iconColor": null
         }
       },
-      "a31e197f-2521-4a56-a23f-71a2d8c9baa2": {
-        "id": "a31e197f-2521-4a56-a23f-71a2d8c9baa2",
+      "0ba3f8a5-e6ce-4ef6-8f6e-2191c9fe56e2": {
+        "id": "0ba3f8a5-e6ce-4ef6-8f6e-2191c9fe56e2",
         "typeFullFqn": "system.command_button",
         "type": "rpc",
         "sizeX": 5,
@@ -952,7 +952,7 @@
             "appearance": {
               "type": "filled",
               "showLabel": true,
-              "label": "START",
+              "label": "Bắt đầu",
               "labelFont": {
                 "family": "Roboto",
                 "size": 14,
@@ -1003,7 +1003,7 @@
               }
             }
           },
-          "title": "START",
+          "title": "Bắt đầu",
           "dropShadow": true,
           "enableFullscreen": false,
           "widgetStyle": {},
@@ -1032,15 +1032,15 @@
           "borderRadius": "6px",
           "targetDevice": {
             "type": "entity",
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344"
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           },
           "targetDeviceAliasIds": [
-            "463dcd55-c147-48e9-a140-4ce130010344"
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           ]
         }
       },
-      "707ac74f-0b1e-4ac4-bc8e-99f07e923961": {
-        "id": "707ac74f-0b1e-4ac4-bc8e-99f07e923961",
+      "706c4b31-e342-42ba-9261-7f9e4bf650ca": {
+        "id": "706c4b31-e342-42ba-9261-7f9e4bf650ca",
         "typeFullFqn": "system.command_button",
         "type": "rpc",
         "sizeX": 5,
@@ -1056,7 +1056,7 @@
             "appearance": {
               "type": "filled",
               "showLabel": true,
-              "label": "PAUSE",
+              "label": "Tạm dừng",
               "labelFont": {
                 "family": "Roboto",
                 "size": 14,
@@ -1107,7 +1107,7 @@
               }
             }
           },
-          "title": "PAUSE",
+          "title": "Tạm dừng",
           "dropShadow": true,
           "enableFullscreen": false,
           "widgetStyle": {},
@@ -1136,15 +1136,15 @@
           "borderRadius": "6px",
           "targetDevice": {
             "type": "entity",
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344"
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           },
           "targetDeviceAliasIds": [
-            "463dcd55-c147-48e9-a140-4ce130010344"
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           ]
         }
       },
-      "77d8aede-b7e3-458b-90f1-7398898f7d86": {
-        "id": "77d8aede-b7e3-458b-90f1-7398898f7d86",
+      "ad536f3b-9da6-4cba-8120-85c289e2a144": {
+        "id": "ad536f3b-9da6-4cba-8120-85c289e2a144",
         "typeFullFqn": "system.command_button",
         "type": "rpc",
         "sizeX": 5,
@@ -1160,7 +1160,7 @@
             "appearance": {
               "type": "filled",
               "showLabel": true,
-              "label": "RESUME",
+              "label": "Tiếp tục",
               "labelFont": {
                 "family": "Roboto",
                 "size": 14,
@@ -1211,7 +1211,7 @@
               }
             }
           },
-          "title": "RESUME",
+          "title": "Tiếp tục",
           "dropShadow": true,
           "enableFullscreen": false,
           "widgetStyle": {},
@@ -1240,15 +1240,15 @@
           "borderRadius": "6px",
           "targetDevice": {
             "type": "entity",
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344"
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           },
           "targetDeviceAliasIds": [
-            "463dcd55-c147-48e9-a140-4ce130010344"
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           ]
         }
       },
-      "c73c298c-d985-44db-bd24-7645be74d11b": {
-        "id": "c73c298c-d985-44db-bd24-7645be74d11b",
+      "a1d3977c-298e-492a-a54b-5598e115e2a3": {
+        "id": "a1d3977c-298e-492a-a54b-5598e115e2a3",
         "typeFullFqn": "system.command_button",
         "type": "rpc",
         "sizeX": 5,
@@ -1264,7 +1264,7 @@
             "appearance": {
               "type": "filled",
               "showLabel": true,
-              "label": "RESET",
+              "label": "Đặt lại",
               "labelFont": {
                 "family": "Roboto",
                 "size": 14,
@@ -1315,7 +1315,7 @@
               }
             }
           },
-          "title": "RESET",
+          "title": "Đặt lại",
           "dropShadow": true,
           "enableFullscreen": false,
           "widgetStyle": {},
@@ -1344,121 +1344,15 @@
           "borderRadius": "6px",
           "targetDevice": {
             "type": "entity",
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344"
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           },
           "targetDeviceAliasIds": [
-            "463dcd55-c147-48e9-a140-4ce130010344"
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           ]
         }
       },
-      "eddd7ffc-85a6-4382-a7f2-1c4336e6dd53": {
-        "id": "eddd7ffc-85a6-4382-a7f2-1c4336e6dd53",
-        "typeFullFqn": "system.command_button",
-        "type": "rpc",
-        "sizeX": 10,
-        "sizeY": 2,
-        "row": 7,
-        "col": 14,
-        "config": {
-          "showTitle": false,
-          "backgroundColor": "#ffffff",
-          "color": "rgba(0, 0, 0, 0.87)",
-          "padding": "6px",
-          "settings": {
-            "appearance": {
-              "type": "filled",
-              "showLabel": true,
-              "label": "SET_DIFFICULTY (N=4)",
-              "labelFont": {
-                "family": "Roboto",
-                "size": 14,
-                "sizeUnit": "px",
-                "style": "normal",
-                "weight": "500",
-                "lineHeight": "20px"
-              },
-              "showIcon": false,
-              "icon": "",
-              "iconSize": 18,
-              "iconSizeUnit": "px",
-              "mainColor": "#475569",
-              "backgroundColor": "#ffffff",
-              "borderRadius": "6px",
-              "customStyle": {
-                "enabled": {
-                  "main": "#ffffff",
-                  "background": "#475569"
-                },
-                "hovered": {},
-                "pressed": {},
-                "activated": {},
-                "disabled": {}
-              }
-            },
-            "onClickState": {
-              "action": "EXECUTE_RPC",
-              "executeRpc": {
-                "method": "SET_DIFFICULTY",
-                "requestTimeout": 5000,
-                "requestPersistent": false,
-                "persistentPollingInterval": 1000
-              },
-              "valueToData": {
-                "type": "CONSTANT",
-                "constantValue": {
-                  "difficulty": 4
-                },
-                "valueToDataFunction": "/* Convert input value to RPC parameters */\nreturn value;"
-              }
-            },
-            "disabledState": {
-              "action": "DO_NOTHING",
-              "defaultValue": false,
-              "dataToValue": {
-                "type": "NONE",
-                "compareToValue": true,
-                "dataToValueFunction": "/* Convert data to boolean value */\nreturn data;"
-              }
-            }
-          },
-          "title": "SET_DIFFICULTY (N=4)",
-          "dropShadow": true,
-          "enableFullscreen": false,
-          "widgetStyle": {},
-          "actions": {},
-          "widgetCss": "",
-          "noDataDisplayMessage": "",
-          "titleFont": {
-            "size": 12,
-            "sizeUnit": "px",
-            "family": null,
-            "weight": null,
-            "style": null,
-            "lineHeight": "1.6"
-          },
-          "showTitleIcon": false,
-          "titleTooltip": "",
-          "titleStyle": {
-            "fontSize": "16px",
-            "fontWeight": 400
-          },
-          "pageSize": 1024,
-          "titleIcon": "",
-          "iconColor": "rgba(0, 0, 0, 0.87)",
-          "iconSize": "14px",
-          "configMode": "basic",
-          "borderRadius": "6px",
-          "targetDevice": {
-            "type": "entity",
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344"
-          },
-          "targetDeviceAliasIds": [
-            "463dcd55-c147-48e9-a140-4ce130010344"
-          ]
-        }
-      },
-      "68808187-4673-4fd9-81e3-231a4e2ddac3": {
-        "id": "68808187-4673-4fd9-81e3-231a4e2ddac3",
+      "824c9aa1-1866-4002-8c0f-9576b1ac7c7f": {
+        "id": "824c9aa1-1866-4002-8c0f-9576b1ac7c7f",
         "typeFullFqn": "system.control_widgets.rpc_debug_terminal",
         "type": "rpc",
         "sizeX": 10,
@@ -1507,7 +1401,7 @@
               }
             ]
           },
-          "title": "RPC Debug Terminal (2-Way RPC: START / PAUSE / RESUME / RESET / SET_DIFFICULTY)",
+          "title": "Điều khiển nâng cao",
           "dropShadow": true,
           "enableFullscreen": true,
           "widgetStyle": {},
@@ -1519,15 +1413,15 @@
           "actions": {},
           "targetDevice": {
             "type": "entity",
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344"
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           },
           "targetDeviceAliasIds": [
-            "463dcd55-c147-48e9-a140-4ce130010344"
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
           ]
         }
       },
-      "c1f2daef-8601-41ac-802a-504671932fa1": {
-        "id": "c1f2daef-8601-41ac-802a-504671932fa1",
+      "9a2cf493-fbe5-4a24-bad2-98cd294a93cf": {
+        "id": "9a2cf493-fbe5-4a24-bad2-98cd294a93cf",
         "typeFullFqn": "system.alarm_widgets.alarms_table",
         "type": "alarm",
         "sizeX": 10,
@@ -1563,7 +1457,7 @@
             "entitiesTitle": null,
             "alarmsTitle": "Alarms"
           },
-          "title": "Alarms Table (T12: WRONG_LIMIT_EXCEEDED / SESSION_TIMEOUT / NODE_A_OFFLINE)",
+          "title": "Cảnh báo hệ thống",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": {
@@ -1648,7 +1542,7 @@
                 "_hash": 0.5008441077416634
               }
             ],
-            "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
             "name": "alarms"
           },
           "alarmSearchStatus": "ANY",
@@ -1669,8 +1563,8 @@
           "alarmFilterConfig": null
         }
       },
-      "3d7aa14b-55fd-47a4-87b4-5c9cdf375c51": {
-        "id": "3d7aa14b-55fd-47a4-87b4-5c9cdf375c51",
+      "9c4a5f9b-5a7c-460a-b53e-701be66136f3": {
+        "id": "9c4a5f9b-5a7c-460a-b53e-701be66136f3",
         "typeFullFqn": "system.time_series_chart",
         "type": "timeseries",
         "sizeX": 14,
@@ -1682,7 +1576,7 @@
             {
               "type": "entity",
               "name": "",
-              "entityAliasId": "463dcd55-c147-48e9-a140-4ce130010344",
+              "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
               "dataKeys": [
                 {
                   "name": "wrong_attempts",
@@ -1690,7 +1584,7 @@
                   "label": "Wrong Attempts",
                   "color": "#ef4444",
                   "settings": {},
-                  "_hash": 0.565626,
+                  "_hash": 0.35873,
                   "aggregationType": null,
                   "decimals": 0
                 },
@@ -1700,29 +1594,9 @@
                   "label": "RPC Latency (ms)",
                   "color": "#a855f7",
                   "settings": {},
-                  "_hash": 0.051842,
+                  "_hash": 0.806714,
                   "aggregationType": null,
                   "decimals": 1
-                },
-                {
-                  "name": "duration_a_s",
-                  "type": "timeseries",
-                  "label": "Duration A (s)",
-                  "color": "#06b6d4",
-                  "settings": {},
-                  "_hash": 0.423269,
-                  "aggregationType": null,
-                  "decimals": 2
-                },
-                {
-                  "name": "duration_b_s",
-                  "type": "timeseries",
-                  "label": "Duration B (s)",
-                  "color": "#10b981",
-                  "settings": {},
-                  "_hash": 0.748384,
-                  "aggregationType": null,
-                  "decimals": 2
                 }
               ]
             }
@@ -1918,7 +1792,7 @@
             },
             "padding": "12px"
           },
-          "title": "Telemetry Chart (wrong_attempts, rpc_latency_ms, duration_a_s, duration_b_s)",
+          "title": "Số lần sai và thời gian phản hồi",
           "dropShadow": true,
           "enableFullscreen": true,
           "titleStyle": null,
@@ -1965,98 +1839,540 @@
             "displayTypePrefix": true
           }
         }
+      },
+      "3b605789-1951-4ab2-bd0f-6adb2681eda0": {
+        "id": "3b605789-1951-4ab2-bd0f-6adb2681eda0",
+        "typeFullFqn": "system.command_button",
+        "type": "rpc",
+        "sizeX": 2,
+        "sizeY": 2,
+        "row": 7,
+        "col": 14,
+        "config": {
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "6px",
+          "settings": {
+            "appearance": {
+              "type": "filled",
+              "showLabel": true,
+              "label": "Độ khó N=3",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 14,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "500",
+                "lineHeight": "20px"
+              },
+              "showIcon": false,
+              "icon": "",
+              "iconSize": 18,
+              "iconSizeUnit": "px",
+              "mainColor": "#475569",
+              "backgroundColor": "#ffffff",
+              "borderRadius": "6px",
+              "customStyle": {
+                "enabled": {
+                  "main": "#ffffff",
+                  "background": "#475569"
+                },
+                "hovered": {},
+                "pressed": {},
+                "activated": {},
+                "disabled": {}
+              }
+            },
+            "onClickState": {
+              "action": "EXECUTE_RPC",
+              "executeRpc": {
+                "method": "SET_DIFFICULTY",
+                "requestTimeout": 5000,
+                "requestPersistent": false,
+                "persistentPollingInterval": 1000
+              },
+              "valueToData": {
+                "type": "CONSTANT",
+                "constantValue": {
+                  "difficulty": 3
+                },
+                "valueToDataFunction": "/* Convert input value to RPC parameters */\nreturn value;"
+              }
+            },
+            "disabledState": {
+              "action": "DO_NOTHING",
+              "defaultValue": false,
+              "dataToValue": {
+                "type": "NONE",
+                "compareToValue": true,
+                "dataToValueFunction": "/* Convert data to boolean value */\nreturn data;"
+              }
+            }
+          },
+          "title": "Độ khó N=3",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "actions": {},
+          "widgetCss": "",
+          "noDataDisplayMessage": "",
+          "titleFont": {
+            "size": 12,
+            "sizeUnit": "px",
+            "family": null,
+            "weight": null,
+            "style": null,
+            "lineHeight": "1.6"
+          },
+          "showTitleIcon": false,
+          "titleTooltip": "",
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "pageSize": 1024,
+          "titleIcon": "",
+          "iconColor": "rgba(0, 0, 0, 0.87)",
+          "iconSize": "14px",
+          "configMode": "basic",
+          "borderRadius": "6px",
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          },
+          "targetDeviceAliasIds": [
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          ]
+        }
+      },
+      "64be3eea-955c-4cf6-9936-08f8a1b42208": {
+        "id": "64be3eea-955c-4cf6-9936-08f8a1b42208",
+        "typeFullFqn": "system.command_button",
+        "type": "rpc",
+        "sizeX": 3,
+        "sizeY": 2,
+        "row": 7,
+        "col": 16,
+        "config": {
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "6px",
+          "settings": {
+            "appearance": {
+              "type": "filled",
+              "showLabel": true,
+              "label": "Độ khó N=4",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 14,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "500",
+                "lineHeight": "20px"
+              },
+              "showIcon": false,
+              "icon": "",
+              "iconSize": 18,
+              "iconSizeUnit": "px",
+              "mainColor": "#475569",
+              "backgroundColor": "#ffffff",
+              "borderRadius": "6px",
+              "customStyle": {
+                "enabled": {
+                  "main": "#ffffff",
+                  "background": "#475569"
+                },
+                "hovered": {},
+                "pressed": {},
+                "activated": {},
+                "disabled": {}
+              }
+            },
+            "onClickState": {
+              "action": "EXECUTE_RPC",
+              "executeRpc": {
+                "method": "SET_DIFFICULTY",
+                "requestTimeout": 5000,
+                "requestPersistent": false,
+                "persistentPollingInterval": 1000
+              },
+              "valueToData": {
+                "type": "CONSTANT",
+                "constantValue": {
+                  "difficulty": 4
+                },
+                "valueToDataFunction": "/* Convert input value to RPC parameters */\nreturn value;"
+              }
+            },
+            "disabledState": {
+              "action": "DO_NOTHING",
+              "defaultValue": false,
+              "dataToValue": {
+                "type": "NONE",
+                "compareToValue": true,
+                "dataToValueFunction": "/* Convert data to boolean value */\nreturn data;"
+              }
+            }
+          },
+          "title": "Độ khó N=4",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "actions": {},
+          "widgetCss": "",
+          "noDataDisplayMessage": "",
+          "titleFont": {
+            "size": 12,
+            "sizeUnit": "px",
+            "family": null,
+            "weight": null,
+            "style": null,
+            "lineHeight": "1.6"
+          },
+          "showTitleIcon": false,
+          "titleTooltip": "",
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "pageSize": 1024,
+          "titleIcon": "",
+          "iconColor": "rgba(0, 0, 0, 0.87)",
+          "iconSize": "14px",
+          "configMode": "basic",
+          "borderRadius": "6px",
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          },
+          "targetDeviceAliasIds": [
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          ]
+        }
+      },
+      "2dacbc47-9361-423d-81d7-05c95b0fdd04": {
+        "id": "2dacbc47-9361-423d-81d7-05c95b0fdd04",
+        "typeFullFqn": "system.command_button",
+        "type": "rpc",
+        "sizeX": 2,
+        "sizeY": 2,
+        "row": 7,
+        "col": 19,
+        "config": {
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "6px",
+          "settings": {
+            "appearance": {
+              "type": "filled",
+              "showLabel": true,
+              "label": "Độ khó N=5",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 14,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "500",
+                "lineHeight": "20px"
+              },
+              "showIcon": false,
+              "icon": "",
+              "iconSize": 18,
+              "iconSizeUnit": "px",
+              "mainColor": "#475569",
+              "backgroundColor": "#ffffff",
+              "borderRadius": "6px",
+              "customStyle": {
+                "enabled": {
+                  "main": "#ffffff",
+                  "background": "#475569"
+                },
+                "hovered": {},
+                "pressed": {},
+                "activated": {},
+                "disabled": {}
+              }
+            },
+            "onClickState": {
+              "action": "EXECUTE_RPC",
+              "executeRpc": {
+                "method": "SET_DIFFICULTY",
+                "requestTimeout": 5000,
+                "requestPersistent": false,
+                "persistentPollingInterval": 1000
+              },
+              "valueToData": {
+                "type": "CONSTANT",
+                "constantValue": {
+                  "difficulty": 5
+                },
+                "valueToDataFunction": "/* Convert input value to RPC parameters */\nreturn value;"
+              }
+            },
+            "disabledState": {
+              "action": "DO_NOTHING",
+              "defaultValue": false,
+              "dataToValue": {
+                "type": "NONE",
+                "compareToValue": true,
+                "dataToValueFunction": "/* Convert data to boolean value */\nreturn data;"
+              }
+            }
+          },
+          "title": "Độ khó N=5",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "actions": {},
+          "widgetCss": "",
+          "noDataDisplayMessage": "",
+          "titleFont": {
+            "size": 12,
+            "sizeUnit": "px",
+            "family": null,
+            "weight": null,
+            "style": null,
+            "lineHeight": "1.6"
+          },
+          "showTitleIcon": false,
+          "titleTooltip": "",
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "pageSize": 1024,
+          "titleIcon": "",
+          "iconColor": "rgba(0, 0, 0, 0.87)",
+          "iconSize": "14px",
+          "configMode": "basic",
+          "borderRadius": "6px",
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          },
+          "targetDeviceAliasIds": [
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          ]
+        }
+      },
+      "d48b6f4d-4310-4f56-b5e2-2e46455383d7": {
+        "id": "d48b6f4d-4310-4f56-b5e2-2e46455383d7",
+        "typeFullFqn": "system.command_button",
+        "type": "rpc",
+        "sizeX": 3,
+        "sizeY": 2,
+        "row": 7,
+        "col": 21,
+        "config": {
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "6px",
+          "settings": {
+            "appearance": {
+              "type": "filled",
+              "showLabel": true,
+              "label": "Độ khó N=6",
+              "labelFont": {
+                "family": "Roboto",
+                "size": 14,
+                "sizeUnit": "px",
+                "style": "normal",
+                "weight": "500",
+                "lineHeight": "20px"
+              },
+              "showIcon": false,
+              "icon": "",
+              "iconSize": 18,
+              "iconSizeUnit": "px",
+              "mainColor": "#475569",
+              "backgroundColor": "#ffffff",
+              "borderRadius": "6px",
+              "customStyle": {
+                "enabled": {
+                  "main": "#ffffff",
+                  "background": "#475569"
+                },
+                "hovered": {},
+                "pressed": {},
+                "activated": {},
+                "disabled": {}
+              }
+            },
+            "onClickState": {
+              "action": "EXECUTE_RPC",
+              "executeRpc": {
+                "method": "SET_DIFFICULTY",
+                "requestTimeout": 5000,
+                "requestPersistent": false,
+                "persistentPollingInterval": 1000
+              },
+              "valueToData": {
+                "type": "CONSTANT",
+                "constantValue": {
+                  "difficulty": 6
+                },
+                "valueToDataFunction": "/* Convert input value to RPC parameters */\nreturn value;"
+              }
+            },
+            "disabledState": {
+              "action": "DO_NOTHING",
+              "defaultValue": false,
+              "dataToValue": {
+                "type": "NONE",
+                "compareToValue": true,
+                "dataToValueFunction": "/* Convert data to boolean value */\nreturn data;"
+              }
+            }
+          },
+          "title": "Độ khó N=6",
+          "dropShadow": true,
+          "enableFullscreen": false,
+          "widgetStyle": {},
+          "actions": {},
+          "widgetCss": "",
+          "noDataDisplayMessage": "",
+          "titleFont": {
+            "size": 12,
+            "sizeUnit": "px",
+            "family": null,
+            "weight": null,
+            "style": null,
+            "lineHeight": "1.6"
+          },
+          "showTitleIcon": false,
+          "titleTooltip": "",
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "pageSize": 1024,
+          "titleIcon": "",
+          "iconColor": "rgba(0, 0, 0, 0.87)",
+          "iconSize": "14px",
+          "configMode": "basic",
+          "borderRadius": "6px",
+          "targetDevice": {
+            "type": "entity",
+            "entityAliasId": "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          },
+          "targetDeviceAliasIds": [
+            "cde33884-0ed5-47a3-9121-df0ab5418ee5"
+          ]
+        }
       }
     },
     "states": {
       "default": {
-        "name": "PuzzleNet-Dashboard-T11",
+        "name": "PuzzleNet - Giám sát trò chơi",
         "root": true,
         "layouts": {
           "main": {
             "widgets": {
-              "b7d5b107-351e-4d08-8693-5862994246e8": {
+              "70358a87-296d-4d9f-b139-a072d9dec3df": {
                 "col": 0,
                 "row": 0,
                 "sizeX": 5,
                 "sizeY": 3
               },
-              "876787bd-e65f-4523-9168-cbd15627a8c5": {
+              "a3310c69-cafe-496e-b044-4cb308fa7881": {
                 "col": 5,
                 "row": 0,
                 "sizeX": 5,
                 "sizeY": 3
               },
-              "02c53a54-1399-4736-8414-aa5dd5f3a4c3": {
+              "cda969c0-8728-43f3-a715-2d5e026333e9": {
                 "col": 10,
                 "row": 0,
                 "sizeX": 4,
                 "sizeY": 3
               },
-              "c05ff9a6-2445-4669-87a6-029172e7ca60": {
+              "9bbd0b43-3c81-42b2-b1b1-bc355a434565": {
                 "col": 14,
                 "row": 0,
                 "sizeX": 5,
                 "sizeY": 3
               },
-              "f9ed01da-fc35-4eb6-8662-9e9f2b5fb40d": {
+              "41101b66-b5f7-4622-8db4-83f0b8988b12": {
                 "col": 19,
                 "row": 0,
                 "sizeX": 5,
                 "sizeY": 3
               },
-              "dfbe56ea-d898-4a39-866d-28b4af35393f": {
+              "3b1fdf1d-96a6-4418-a8c5-a106e574f126": {
                 "col": 0,
                 "row": 3,
                 "sizeX": 14,
                 "sizeY": 4
               },
-              "a31e197f-2521-4a56-a23f-71a2d8c9baa2": {
+              "0ba3f8a5-e6ce-4ef6-8f6e-2191c9fe56e2": {
                 "col": 14,
                 "row": 3,
                 "sizeX": 5,
                 "sizeY": 2
               },
-              "707ac74f-0b1e-4ac4-bc8e-99f07e923961": {
+              "706c4b31-e342-42ba-9261-7f9e4bf650ca": {
                 "col": 19,
                 "row": 3,
                 "sizeX": 5,
                 "sizeY": 2
               },
-              "77d8aede-b7e3-458b-90f1-7398898f7d86": {
+              "ad536f3b-9da6-4cba-8120-85c289e2a144": {
                 "col": 14,
                 "row": 5,
                 "sizeX": 5,
                 "sizeY": 2
               },
-              "c73c298c-d985-44db-bd24-7645be74d11b": {
+              "a1d3977c-298e-492a-a54b-5598e115e2a3": {
                 "col": 19,
                 "row": 5,
                 "sizeX": 5,
                 "sizeY": 2
               },
-              "eddd7ffc-85a6-4382-a7f2-1c4336e6dd53": {
-                "col": 14,
-                "row": 7,
-                "sizeX": 10,
-                "sizeY": 2
-              },
-              "68808187-4673-4fd9-81e3-231a4e2ddac3": {
+              "824c9aa1-1866-4002-8c0f-9576b1ac7c7f": {
                 "col": 14,
                 "row": 9,
                 "sizeX": 10,
                 "sizeY": 4
               },
-              "c1f2daef-8601-41ac-802a-504671932fa1": {
+              "9a2cf493-fbe5-4a24-bad2-98cd294a93cf": {
                 "col": 14,
                 "row": 13,
                 "sizeX": 10,
                 "sizeY": 5
               },
-              "3d7aa14b-55fd-47a4-87b4-5c9cdf375c51": {
+              "9c4a5f9b-5a7c-460a-b53e-701be66136f3": {
                 "col": 0,
                 "row": 7,
                 "sizeX": 14,
                 "sizeY": 11
+              },
+              "3b605789-1951-4ab2-bd0f-6adb2681eda0": {
+                "col": 14,
+                "row": 7,
+                "sizeX": 2,
+                "sizeY": 2
+              },
+              "64be3eea-955c-4cf6-9936-08f8a1b42208": {
+                "col": 16,
+                "row": 7,
+                "sizeX": 3,
+                "sizeY": 2
+              },
+              "2dacbc47-9361-423d-81d7-05c95b0fdd04": {
+                "col": 19,
+                "row": 7,
+                "sizeX": 2,
+                "sizeY": 2
+              },
+              "d48b6f4d-4310-4f56-b5e2-2e46455383d7": {
+                "col": 21,
+                "row": 7,
+                "sizeX": 3,
+                "sizeY": 2
               }
             },
             "gridSettings": {
@@ -2072,8 +2388,8 @@
       }
     },
     "entityAliases": {
-      "463dcd55-c147-48e9-a140-4ce130010344": {
-        "id": "463dcd55-c147-48e9-a140-4ce130010344",
+      "cde33884-0ed5-47a3-9121-df0ab5418ee5": {
+        "id": "cde33884-0ed5-47a3-9121-df0ab5418ee5",
         "alias": "PuzzleNet-Main-Gateway",
         "filter": {
           "type": "deviceType",
@@ -2106,8 +2422,8 @@
         "interval": 1000,
         "timewindowMs": 900000,
         "fixedTimewindow": {
-          "startTimeMs": 1792307621234,
-          "endTimeMs": 1792394021234
+          "startTimeMs": 1792207429246,
+          "endTimeMs": 1792293829246
         },
         "quickInterval": "CURRENT_DAY",
         "hideInterval": false,
@@ -2130,5 +2446,5 @@
       "toolbarAlwaysOpen": true
     }
   },
-  "name": "PuzzleNet-Dashboard-T11"
+  "name": "PuzzleNet - Giám sát trò chơi"
 }
